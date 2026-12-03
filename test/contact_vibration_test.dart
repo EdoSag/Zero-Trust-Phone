@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_phone/app/phone_config.dart';
 import 'package:zerotrust_phone/contacts/phone_contact.dart';
+import 'package:zerotrust_phone/contacts/vault_contacts.dart';
 import 'package:zerotrust_phone/data/phone_items.dart';
 import 'package:zerotrust_phone/l10n/l10n.dart';
 import 'package:zerotrust_phone/pages/contact_call_settings_page.dart';
@@ -87,6 +90,56 @@ void main() {
     expect(rules.same(build('rapid')), isTrue);
     expect(rules.same(build('long')), isFalse);
     expect(rules.same(build(null)), isFalse);
+  });
+
+  group('opened from ZT Contacts', () {
+    const PhoneContact bob = PhoneContact(
+      id: 'bob',
+      name: 'Bob',
+      phones: <String>['07700 900456'],
+    );
+
+    test('a contact already in the address book is found at once', () async {
+      final PhoneContact? found = await awaitContact(
+        Stream<List<PhoneContact>>.value(const <PhoneContact>[bob, dana]),
+        'dana',
+      );
+      expect(found?.name, 'Dana Cohen');
+    });
+
+    test('a contact just made there is waited for', () async {
+      final StreamController<List<PhoneContact>> lists =
+          StreamController<List<PhoneContact>>();
+      final Future<PhoneContact?> found = awaitContact(lists.stream, 'dana');
+      lists.add(const <PhoneContact>[bob]); // Before the pull.
+      await Future<void>.delayed(Duration.zero);
+      lists.add(const <PhoneContact>[bob, dana]); // After it.
+      expect((await found)?.id, 'dana');
+      await lists.close();
+    });
+
+    test('an id that never arrives opens nothing', () async {
+      final StreamController<List<PhoneContact>> lists =
+          StreamController<List<PhoneContact>>();
+      lists.add(const <PhoneContact>[bob]);
+      expect(
+        await awaitContact(
+          lists.stream,
+          'nobody',
+          wait: const Duration(milliseconds: 50),
+        ),
+        isNull,
+      );
+      await lists.close();
+      // The address book closing (vault locked) ends the wait too.
+      expect(
+        await awaitContact(
+          Stream<List<PhoneContact>>.value(const <PhoneContact>[bob]),
+          'nobody',
+        ),
+        isNull,
+      );
+    });
   });
 
   group('the settings page', () {

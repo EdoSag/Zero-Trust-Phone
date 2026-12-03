@@ -346,15 +346,16 @@ class _PhoneHomeState extends ConsumerState<_PhoneHome>
   Future<void> _onContactSettingsRequest() async {
     final String? id = await _telecom.consumeContactSettings();
     if (id == null || !mounted) return;
-    final List<PhoneContact> contacts;
+    // A contact made a moment ago in ZT Contacts may not be here yet:
+    // pull now and wait for it, rather than dropping the request.
+    final ContactsMirror mirror;
     try {
-      contacts = await ref.read(phoneContactsProvider.future);
+      mirror = await ref.read(contactsMirrorProvider.future);
     } on Object {
       return;
     }
-    final PhoneContact? contact = contacts
-        .where((PhoneContact c) => c.id == id)
-        .firstOrNull;
+    mirror.refresh().ignore();
+    final PhoneContact? contact = await awaitContact(mirror.watch(), id);
     if (contact == null || !mounted) return;
     final NavigatorState navigator = Navigator.of(context);
     navigator.popUntil((Route<dynamic> r) => r.isFirst);
