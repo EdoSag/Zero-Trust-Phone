@@ -39,6 +39,7 @@
     <uses-feature android:name="android.hardware.camera.front" android:required="false"/>
 
     <application
+        android:allowBackup="false"
         android:supportsRtl="true"
         android:label="ZT Phone"
         android:name="${applicationName}"
