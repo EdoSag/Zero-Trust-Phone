@@ -566,6 +566,27 @@ class AppL10nHe extends AppL10n {
   String get custom => 'מותאם';
 
   @override
+  String get vibration => 'רטט';
+
+  @override
+  String get phoneVibration => 'הרטט של הטלפון';
+
+  @override
+  String get vibrationShort => 'פעימות קצרות';
+
+  @override
+  String get vibrationLong => 'פעימות ארוכות';
+
+  @override
+  String get vibrationHeartbeat => 'דופק לב';
+
+  @override
+  String get vibrationRapid => 'מהיר';
+
+  @override
+  String get vibrationNone => 'ללא רטט';
+
+  @override
   String get sendToVoicemail => 'העברת שיחות לתא הקולי';
 
   @override

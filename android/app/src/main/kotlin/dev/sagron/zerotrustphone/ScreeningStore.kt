@@ -46,6 +46,13 @@ class ScreeningStore(context: Context) {
     fun ringtoneFor(number: String): String? = hashOf(number)?.let { prefs.getString("$KEY_RINGTONE$it", null) }
 
     /**
+     * The contact's own vibration pattern id. Null when there's none, or
+     * when it's one this version doesn't know: the phone's own then.
+     */
+    fun vibrationFor(number: String): String? =
+        hashOf(number)?.let { prefs.getString("$KEY_VIBRATION$it", null) }?.takeIf { VibrationPatterns.known(it) }
+
+    /**
      * Replaces everything from the unlocked app. Not for the main thread:
      * a long address book is thousands of hashes (see [writer]).
      */
@@ -57,6 +64,7 @@ class ScreeningStore(context: Context) {
         voicemailKeys: List<String>,
         ringtones: Map<String, String>,
         privateKeys: List<String> = emptyList(),
+        vibrations: Map<String, String> = emptyMap(),
     ) {
         val edit = prefs.edit()
         edit.putString(KEY_UNKNOWN, unknownMode)
@@ -73,12 +81,14 @@ class ScreeningStore(context: Context) {
         if (mac != null) {
             fun hash(lookupKey: String): String? =
                 if (lookupKey.isEmpty()) null else hex(mac.doFinal(lookupKey.toByteArray()))
-            prefs.all.keys.filter { it.startsWith(KEY_RINGTONE) }.forEach { edit.remove(it) }
+            prefs.all.keys.filter { it.startsWith(KEY_RINGTONE) || it.startsWith(KEY_VIBRATION) }
+                .forEach { edit.remove(it) }
             edit.putStringSet(KEY_CONTACTS, contactKeys.mapNotNull { hash(it) }.toSet())
                 .putStringSet(KEY_VOICEMAIL, voicemailKeys.mapNotNull { hash(it) }.toSet())
                 .putStringSet(KEY_PRIVATE, privateKeys.mapNotNull { hash(it) }.toSet())
                 .putInt(KEY_HASHES, HASHES_DERIVED)
             for ((key, uri) in ringtones) hash(key)?.let { edit.putString("$KEY_RINGTONE$it", uri) }
+            for ((key, id) in vibrations) hash(key)?.let { edit.putString("$KEY_VIBRATION$it", id) }
         }
         edit.apply()
     }
@@ -86,7 +96,8 @@ class ScreeningStore(context: Context) {
     /** Signing out removes the address-book hashes and per-contact rules. */
     fun clearContacts() {
         val edit = prefs.edit()
-        prefs.all.keys.filter { it.startsWith(KEY_RINGTONE) }.forEach { edit.remove(it) }
+        prefs.all.keys.filter { it.startsWith(KEY_RINGTONE) || it.startsWith(KEY_VIBRATION) }
+            .forEach { edit.remove(it) }
         edit.remove(KEY_CONTACTS).remove(KEY_VOICEMAIL).remove(KEY_PRIVATE).apply()
     }
 
@@ -151,6 +162,7 @@ class ScreeningStore(context: Context) {
         private const val KEY_CONTACTS = "contacts"
         private const val KEY_VOICEMAIL = "to_voicemail"
         private const val KEY_RINGTONE = "ringtone_"
+        private const val KEY_VIBRATION = "vibration_"
         private const val KEY_PRIVATE = "private_log"
 
         /** How the saved hashes were made. */

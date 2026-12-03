@@ -566,6 +566,27 @@ class AppL10nEn extends AppL10n {
   String get custom => 'Custom';
 
   @override
+  String get vibration => 'Vibration';
+
+  @override
+  String get phoneVibration => 'The phone\'s vibration';
+
+  @override
+  String get vibrationShort => 'Short pulses';
+
+  @override
+  String get vibrationLong => 'Long pulses';
+
+  @override
+  String get vibrationHeartbeat => 'Heartbeat';
+
+  @override
+  String get vibrationRapid => 'Rapid';
+
+  @override
+  String get vibrationNone => 'No vibration';
+
+  @override
   String get sendToVoicemail => 'Send calls to voicemail';
 
   @override

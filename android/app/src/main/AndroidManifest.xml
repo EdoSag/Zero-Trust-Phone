@@ -85,6 +85,12 @@
             </intent-filter>
             <!-- Paste and clean (P13): select text with a phone number in
                  any app and pick "ZT Phone", or share text to it. -->
+            <!-- ZT Contacts' "Ringtone and vibration" row opens that contact's
+                 call settings here (extra "contactId", its ZT Contacts id). -->
+            <intent-filter>
+                <action android:name="dev.sagron.zerotrustphone.CONTACT_CALL_SETTINGS"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.PROCESS_TEXT"/>
                 <category android:name="android.intent.category.DEFAULT"/>

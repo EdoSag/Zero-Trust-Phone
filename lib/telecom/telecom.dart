@@ -119,6 +119,9 @@ class Telecom {
   /// Ticks when "Remind me" on a missed call is tapped while the app is open.
   final ValueNotifier<int> callBackRequests = ValueNotifier<int>(0);
 
+  /// Ticks when another app asks for a contact's call settings.
+  final ValueNotifier<int> contactSettingsRequests = ValueNotifier<int>(0);
+
   /// Whether a call is in progress, for the "Return to call" bar. Android
   /// pushes changes while the app is in front; [refreshCall] asks directly.
   final ValueNotifier<bool> callInProgress = ValueNotifier<bool>(false);
@@ -151,6 +154,9 @@ class Telecom {
       if (call.method == 'playbackDone') playbackDone.value++;
       if (call.method == 'recentsPending') recentsRequests.value++;
       if (call.method == 'callBackPending') callBackRequests.value++;
+      if (call.method == 'contactSettingsPending') {
+        contactSettingsRequests.value++;
+      }
       if (call.method == 'callsChanged') {
         callInProgress.value = call.arguments == true;
       }
@@ -275,6 +281,7 @@ class Telecom {
     required List<String> contactKeys,
     required List<String> voicemailKeys,
     required Map<String, String> ringtones,
+    Map<String, String> vibrations = const <String, String>{},
     List<String> privateKeys = const <String>[],
   }) => _call<void>('setScreening', {
     'unknownMode': unknownMode,
@@ -283,6 +290,7 @@ class Telecom {
     'contactKeys': contactKeys,
     'voicemailKeys': voicemailKeys,
     'ringtones': ringtones,
+    'vibrations': vibrations,
     'privateKeys': privateKeys,
   });
 
@@ -354,6 +362,15 @@ class Telecom {
 
   Future<String?> ringtoneTitle(String uri) =>
       _call<String>('ringtoneTitle', {'uri': uri});
+
+  /// Plays the vibration pattern [id] once, to feel it before choosing.
+  Future<void> previewVibration(String id) =>
+      _call<void>('previewVibration', {'id': id});
+
+  /// The ZT Contacts id of a contact whose call settings another
+  /// Zero-Trust app asked to open. Null when there's none.
+  Future<String?> consumeContactSettings() =>
+      _call<String>('consumeContactSettings');
 
   /// Opens "add contact" with the number filled in.
   Future<void> addContact(String number) =>

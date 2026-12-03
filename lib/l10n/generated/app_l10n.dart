@@ -1045,6 +1045,48 @@ abstract class AppL10n {
   /// **'Custom'**
   String get custom;
 
+  /// No description provided for @vibration.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibration'**
+  String get vibration;
+
+  /// No description provided for @phoneVibration.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s vibration'**
+  String get phoneVibration;
+
+  /// No description provided for @vibrationShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short pulses'**
+  String get vibrationShort;
+
+  /// No description provided for @vibrationLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Long pulses'**
+  String get vibrationLong;
+
+  /// No description provided for @vibrationHeartbeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Heartbeat'**
+  String get vibrationHeartbeat;
+
+  /// No description provided for @vibrationRapid.
+  ///
+  /// In en, this message translates to:
+  /// **'Rapid'**
+  String get vibrationRapid;
+
+  /// No description provided for @vibrationNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No vibration'**
+  String get vibrationNone;
+
   /// No description provided for @sendToVoicemail.
   ///
   /// In en, this message translates to:
