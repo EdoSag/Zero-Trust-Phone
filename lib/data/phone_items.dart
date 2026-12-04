@@ -13,6 +13,7 @@ class ContactCallSettings {
     required this.contactId,
     this.ringtone,
     this.ringtoneTitle,
+    this.vibration,
     this.toVoicemail = false,
     this.accountId,
     this.accountLabel,
@@ -25,6 +26,10 @@ class ContactCallSettings {
   /// Android ringtone URI; null = the phone's ringtone.
   final String? ringtone;
   final String? ringtoneTitle;
+
+  /// How the phone vibrates for this contact's calls: a
+  /// [VibrationPattern] id; null = as the phone vibrates for any call.
+  final String? vibration;
 
   /// Calls from this contact go straight to voicemail.
   final bool toVoicemail;
@@ -42,6 +47,7 @@ class ContactCallSettings {
 
   bool get isEmpty =>
       ringtone == null &&
+      vibration == null &&
       !toVoicemail &&
       accountId == null &&
       !hideCallerId &&
@@ -50,6 +56,7 @@ class ContactCallSettings {
   ContactCallSettings copyWith({
     String? Function()? ringtone,
     String? Function()? ringtoneTitle,
+    String? Function()? vibration,
     bool? toVoicemail,
     String? Function()? accountId,
     String? Function()? accountLabel,
@@ -59,6 +66,7 @@ class ContactCallSettings {
     contactId: contactId,
     ringtone: ringtone != null ? ringtone() : this.ringtone,
     ringtoneTitle: ringtoneTitle != null ? ringtoneTitle() : this.ringtoneTitle,
+    vibration: vibration != null ? vibration() : this.vibration,
     toVoicemail: toVoicemail ?? this.toVoicemail,
     accountId: accountId != null ? accountId() : this.accountId,
     accountLabel: accountLabel != null ? accountLabel() : this.accountLabel,
@@ -76,6 +84,7 @@ final ZtCollection<ContactCallSettings> contactSettingsCollection =
             contactId: id,
             ringtone: j['ringtone'] as String?,
             ringtoneTitle: j['ringtoneTitle'] as String?,
+            vibration: j['vibration'] as String?,
             toVoicemail: j['toVoicemail'] == true,
             accountId: j['accountId'] as String?,
             accountLabel: j['accountLabel'] as String?,
@@ -85,6 +94,7 @@ final ZtCollection<ContactCallSettings> contactSettingsCollection =
       toJson: (ContactCallSettings s) => <String, Object?>{
         'ringtone': s.ringtone,
         'ringtoneTitle': s.ringtoneTitle,
+        if (s.vibration != null) 'vibration': s.vibration,
         'toVoicemail': s.toVoicemail,
         'accountId': s.accountId,
         'accountLabel': s.accountLabel,

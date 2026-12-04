@@ -9,6 +9,7 @@ import 'package:zerotrust_phone/contacts/phone_contact.dart';
 import 'package:zerotrust_phone/contacts/vault_contacts.dart';
 import 'package:zerotrust_phone/data/phone_items.dart';
 import 'package:zerotrust_phone/pages/call_back_sheet.dart';
+import 'package:zerotrust_phone/pages/contact_call_settings_page.dart';
 import 'package:zerotrust_phone/services/call_backs.dart';
 import 'package:zerotrust_phone/services/history_backup.dart';
 import 'package:zerotrust_phone/services/tasks_bridge.dart';
@@ -234,12 +235,14 @@ class _PhoneHomeState extends ConsumerState<_PhoneHome>
     WidgetsBinding.instance.addObserver(this);
     _telecom.recentsRequests.addListener(_onRecentsRequest);
     _telecom.callBackRequests.addListener(_onCallBackRequest);
+    _telecom.contactSettingsRequests.addListener(_onContactSettingsRequest);
     WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
 
   Future<void> _start() async {
     await _onRecentsRequest();
     await _onCallBackRequest();
+    await _onContactSettingsRequest();
     // Made default from Android's settings or Phone's own Settings row:
     // the permissions (notifications above all, which the incoming-call
     // card needs) were never asked for.
@@ -299,6 +302,7 @@ class _PhoneHomeState extends ConsumerState<_PhoneHome>
     WidgetsBinding.instance.removeObserver(this);
     _telecom.recentsRequests.removeListener(_onRecentsRequest);
     _telecom.callBackRequests.removeListener(_onCallBackRequest);
+    _telecom.contactSettingsRequests.removeListener(_onContactSettingsRequest);
     _telecom.clearVaultNames().ignore();
     super.dispose();
   }
@@ -334,6 +338,33 @@ class _PhoneHomeState extends ConsumerState<_PhoneHome>
     Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst);
     ref.read(homeTabProvider.notifier).show(HomeTab.recents);
     await showCallBackSheet(context, ref, number: number);
+  }
+
+  /// ZT Contacts' "Ringtone and vibration" row: that contact's call
+  /// settings. Only here, behind the unlocked vault; an id that isn't in
+  /// the address book opens nothing.
+  Future<void> _onContactSettingsRequest() async {
+    final String? id = await _telecom.consumeContactSettings();
+    if (id == null || !mounted) return;
+    // A contact made a moment ago in ZT Contacts may not be here yet:
+    // pull now and wait for it, rather than dropping the request.
+    final ContactsMirror mirror;
+    try {
+      mirror = await ref.read(contactsMirrorProvider.future);
+    } on Object {
+      return;
+    }
+    mirror.refresh().ignore();
+    final PhoneContact? contact = await awaitContact(mirror.watch(), id);
+    if (contact == null || !mounted) return;
+    final NavigatorState navigator = Navigator.of(context);
+    navigator.popUntil((Route<dynamic> r) => r.isFirst);
+    ref.read(homeTabProvider.notifier).show(HomeTab.contacts);
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => ContactCallSettingsPage(contact: contact),
+      ),
+    );
   }
 
   Future<void> _moveCallNotes() async {
@@ -460,6 +491,7 @@ class _PhoneHomeState extends ConsumerState<_PhoneHome>
           contactKeys: rules.contactKeys,
           voicemailKeys: rules.voicemailKeys,
           ringtones: rules.ringtones,
+          vibrations: rules.vibrations,
           privateKeys: rules.privateKeys,
         )
         // Private contacts may have changed: the widget follows, once the
