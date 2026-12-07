@@ -24,8 +24,8 @@ dependencies:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zero_trust_core
-      # Core PR 120 (grouped settings); move to the merge commit.
-      ref: 5b107097254d6da7976e13b42d8a75243db0494f
+      # Core Dev after PR 120 (grouped settings).
+      ref: d41d85e4d21ed0e013c77c58bbd80b1121918e4b
   intl: any
   flutter_riverpod: ^3.5.0
   supabase_flutter: ^2.9.0
