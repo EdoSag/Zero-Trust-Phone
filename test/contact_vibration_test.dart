@@ -115,6 +115,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       lists.add(const <PhoneContact>[bob, dana]); // After it.
       expect((await found)?.id, 'dana');
+      expect(lists.hasListener, isFalse);
       await lists.close();
     });
 
@@ -130,6 +131,8 @@ void main() {
         ),
         isNull,
       );
+      // The wait is over: the address book is no longer watched.
+      expect(lists.hasListener, isFalse);
       await lists.close();
       // The address book closing (vault locked) ends the wait too.
       expect(

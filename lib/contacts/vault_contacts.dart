@@ -196,13 +196,29 @@ Future<PhoneContact?> awaitContact(
   String id, {
   Duration wait = const Duration(seconds: 20),
 }) async {
+  final Completer<PhoneContact?> found = Completer<PhoneContact?>();
+  void finish(PhoneContact? contact) {
+    if (!found.isCompleted) found.complete(contact);
+  }
+
+  final StreamSubscription<List<PhoneContact>> subscription = lists.listen(
+    (List<PhoneContact> list) {
+      for (final PhoneContact c in list) {
+        if (c.id == id) return finish(c);
+      }
+    },
+    // The stream ended, or the vault locked.
+    onError: (Object _) => finish(null),
+    onDone: () => finish(null),
+    cancelOnError: true,
+  );
+  final Timer timer = Timer(wait, () => finish(null));
   try {
-    return await lists
-        .expand((List<PhoneContact> list) => list)
-        .firstWhere((PhoneContact c) => c.id == id)
-        .timeout(wait);
-  } on Object {
-    // Not there in time, the stream ended, or the vault locked.
-    return null;
+    return await found.future;
+  } finally {
+    // Always stop listening: a wait that ran out must not leave the
+    // address book watched.
+    timer.cancel();
+    unawaited(subscription.cancel());
   }
 }
