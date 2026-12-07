@@ -26,6 +26,24 @@ class PhoneSettingsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    return ZtSettingsPage(
+      showSyncStatus: false,
+      onSignedOut: () =>
+          Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst),
+      privacyPolicyUrl: Uri.parse('https://zerotrust.bz/privacy/'),
+      termsUrl: Uri.parse('https://zerotrust.bz/terms/'),
+      supportUrl: Uri.parse('https://zerotrust.bz/support/'),
+      onOpenUrl: (Uri url) =>
+          launchUrl(url, mode: LaunchMode.externalApplication),
+      groups: groups(context, ref),
+    );
+  }
+
+  /// Phone's own settings, sorted into the groups the settings home lists.
+  /// Blocked numbers and speed dial are lists, kept in the home screen's
+  /// menu; the settings search still finds them.
+  List<ZtSettingsGroup> groups(BuildContext context, WidgetRef ref) {
+    final AppL10n l = context.l10n;
     final bool isDefault = ref.watch(defaultDialerProvider).value ?? false;
     final int? keepDays = ref.watch(historyRetentionProvider);
     final CallProtection protection = ref.watch(callProtectionProvider);
@@ -36,143 +54,215 @@ class PhoneSettingsPage extends ConsumerWidget {
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => page));
 
-    return ZtSettingsPage(
-      showSyncStatus: false,
-      onSignedOut: () =>
-          Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst),
-      privacyPolicyUrl: Uri.parse('https://zerotrust.bz/privacy/'),
-      termsUrl: Uri.parse('https://zerotrust.bz/terms/'),
-      supportUrl: Uri.parse('https://zerotrust.bz/support/'),
-      onOpenUrl: (Uri url) =>
-          launchUrl(url, mode: LaunchMode.externalApplication),
-      appSection: <Widget>[
-        ListTile(
-          leading: const Icon(Icons.phone_android_outlined),
-          title: Text(context.l10n.defaultPhoneApp),
-          subtitle: Text(
-            isDefault
-                ? context.l10n.defaultPhoneAppOn
-                : context.l10n.defaultPhoneAppOff,
+    return <ZtSettingsGroup>[
+      ZtSettingsGroup(
+        id: 'calls',
+        icon: Icons.call_outlined,
+        title: l.groupCalls,
+        summary: isDefault ? l.summaryDefaultApp : l.summaryNotDefaultApp,
+        rows: <ZtSettingsRow>[
+          ZtSettingsRow.tile(
+            ListTile(
+              leading: const Icon(Icons.phone_android_outlined),
+              title: Text(l.defaultPhoneApp),
+              subtitle: Text(
+                isDefault ? l.defaultPhoneAppOn : l.defaultPhoneAppOff,
+              ),
+              onTap: isDefault
+                  ? null
+                  : () async {
+                      final Telecom telecom = ref.read(telecomProvider);
+                      if (await telecom.requestDefaultDialer()) {
+                        await telecom.requestPermissions();
+                      }
+                      ref.invalidate(defaultDialerProvider);
+                    },
+            ),
+            keywords: _words(l.kwDefaultApp),
           ),
-          onTap: isDefault
-              ? null
-              : () async {
-                  final Telecom telecom = ref.read(telecomProvider);
-                  if (await telecom.requestDefaultDialer()) {
-                    await telecom.requestPermissions();
-                  }
-                  ref.invalidate(defaultDialerProvider);
-                },
-        ),
-        ListTile(
-          leading: const Icon(Icons.contacts_outlined),
-          title: Text(context.l10n.namesFromContacts),
-          subtitle: Text(context.l10n.namesFromContactsBody(contactCount)),
-          onTap: () async {
-            final ContactsMirror? mirror = ref
-                .read(contactsMirrorProvider)
-                .value;
-            await mirror?.refresh();
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.auto_delete_outlined),
-          title: Text(context.l10n.keepCallHistory),
-          subtitle: Text(HistoryRetention.label(keepDays)),
-          onTap: () => _pickRetention(context, ref, keepDays),
-        ),
-        ListTile(
-          leading: const Icon(Icons.shield_outlined),
-          title: Text(context.l10n.callProtection),
-          subtitle: Text(_protectionSummary(protection)),
-          onTap: () => push(const CallProtectionPage()),
-        ),
-        ListTile(
-          leading: const Icon(Icons.block),
-          title: Text(context.l10n.blockedNumbers),
-          onTap: () => push(const BlockedNumbersPage()),
-        ),
-        ListTile(
-          leading: const Icon(Icons.message_outlined),
-          title: Text(context.l10n.quickReplies),
-          subtitle: Text(context.l10n.quickRepliesBody),
-          onTap: () => push(const QuickRepliesPage()),
-        ),
-        ListTile(
-          leading: const Icon(Icons.speed),
-          title: Text(context.l10n.speedDial),
-          subtitle: Text(context.l10n.speedDialBody),
-          onTap: () => push(const SpeedDialPage()),
-        ),
-        ListTile(
-          leading: const Icon(Icons.dialpad),
-          title: Text(context.l10n.keypadAndHandling),
-          subtitle: Text(context.l10n.keypadAndHandlingBody),
-          onTap: () => push(const KeypadSettingsPage()),
-        ),
-        ListTile(
-          leading: const Icon(Icons.sim_card_outlined),
-          title: Text(context.l10n.simPerNumber),
-          subtitle: Text(context.l10n.simPerNumberShort),
-          onTap: () => push(const SimChoicesPage()),
-        ),
-        ListTile(
-          leading: const Icon(Icons.event_outlined),
-          title: Text(context.l10n.calendarAndCalls),
-          subtitle: Text(context.l10n.calendarAndCallsShort),
-          onTap: () => push(const MeetingsPage()),
-        ),
-        ListTile(
-          leading: const Icon(Icons.contact_page_outlined),
-          title: Text(context.l10n.myCard),
-          subtitle: Text(context.l10n.myCardShort),
-          onTap: () => push(const MyCardPage()),
-        ),
-        ListTile(
-          leading: const Icon(Icons.rtt),
-          title: Text(context.l10n.callAccessibility),
-          subtitle: Text(context.l10n.callAccessibilityBody),
-          onTap: () => push(const CallAccessibilityPage()),
-        ),
-        ListTile(
-          leading: const Icon(Icons.voicemail),
-          title: Text(context.l10n.voicemail),
-          subtitle: Text(context.l10n.voicemailBody),
-          onTap: () => ref.read(telecomProvider).voicemailSettings(),
-        ),
-        ListTile(
-          leading: const Icon(Icons.cloud_sync_outlined),
-          title: Text(context.l10n.callHistoryBackup),
-          subtitle: Text(
-            protection.backupHistory ? context.l10n.backupOn : context.l10n.off,
+          ZtSettingsRow.tile(
+            ListTile(
+              leading: const Icon(Icons.dialpad),
+              title: Text(l.keypadAndHandling),
+              subtitle: Text(l.keypadAndHandlingBody),
+              onTap: () => push(const KeypadSettingsPage()),
+            ),
+            keywords: _words(l.kwKeypad),
           ),
-          onTap: () => push(const HistoryBackupPage()),
-        ),
-        ListTile(
-          key: const ValueKey<String>('recordings-row'),
-          leading: const Icon(Icons.graphic_eq),
-          title: Text(context.l10n.recordingsAndVoicemail),
-          subtitle: Text(context.l10n.recordingsAndVoicemailShort),
-          onTap: () => push(const RecordingsPage()),
-        ),
-        ListTile(
-          leading: const Icon(Icons.do_not_disturb_on_outlined),
-          title: Text(context.l10n.dndStarred),
-          subtitle: Text(context.l10n.dndStarredBody),
-        ),
-        // W11: off by default, like every Zero-Trust widget.
-        SwitchListTile(
-          key: const ValueKey<String>('recents-widget-details'),
-          secondary: const Icon(Icons.widgets_outlined),
-          title: Text(context.l10n.widgetDetails),
-          subtitle: Text(context.l10n.widgetDetailsBody),
-          isThreeLine: true,
-          value: ref.watch(recentsWidgetDetailsProvider),
-          onChanged: (bool on) =>
-              ref.read(recentsWidgetDetailsProvider.notifier).set(on),
-        ),
-      ],
-    );
+          ZtSettingsRow.tile(
+            ListTile(
+              leading: const Icon(Icons.message_outlined),
+              title: Text(l.quickReplies),
+              subtitle: Text(l.quickRepliesBody),
+              onTap: () => push(const QuickRepliesPage()),
+            ),
+            keywords: _words(l.kwQuickReplies),
+          ),
+          ZtSettingsRow.tile(
+            ListTile(
+              leading: const Icon(Icons.sim_card_outlined),
+              title: Text(l.simPerNumber),
+              subtitle: Text(l.simPerNumberShort),
+              onTap: () => push(const SimChoicesPage()),
+            ),
+            keywords: _words(l.kwSim),
+          ),
+          ZtSettingsRow.tile(
+            ListTile(
+              leading: const Icon(Icons.rtt),
+              title: Text(l.callAccessibility),
+              subtitle: Text(l.callAccessibilityBody),
+              onTap: () => push(const CallAccessibilityPage()),
+            ),
+            keywords: _words(l.kwAccessibility),
+          ),
+          ZtSettingsRow.tile(
+            ListTile(
+              leading: const Icon(Icons.voicemail),
+              title: Text(l.voicemail),
+              subtitle: Text(l.voicemailBody),
+              onTap: () => ref.read(telecomProvider).voicemailSettings(),
+            ),
+          ),
+          ZtSettingsRow.tile(
+            ListTile(
+              leading: const Icon(Icons.contact_page_outlined),
+              title: Text(l.myCard),
+              subtitle: Text(l.myCardShort),
+              onTap: () => push(const MyCardPage()),
+            ),
+            keywords: _words(l.kwMyCard),
+          ),
+          ZtSettingsRow.elsewhere(
+            title: l.speedDial,
+            keywords: _words(l.kwSpeedDial),
+            onOpen: () => push(const SpeedDialPage()),
+          ),
+        ],
+      ),
+      ZtSettingsGroup(
+        id: 'protection',
+        icon: Icons.shield_outlined,
+        title: l.groupProtection,
+        summary: _protectionShort(protection),
+        rows: <ZtSettingsRow>[
+          ZtSettingsRow.tile(
+            ListTile(
+              leading: const Icon(Icons.shield_outlined),
+              title: Text(l.callProtection),
+              subtitle: Text(_protectionSummary(protection)),
+              onTap: () => push(const CallProtectionPage()),
+            ),
+            keywords: _words(l.kwProtection),
+          ),
+          ZtSettingsRow.tile(
+            ListTile(
+              leading: const Icon(Icons.do_not_disturb_on_outlined),
+              title: Text(l.dndStarred),
+              subtitle: Text(l.dndStarredBody),
+            ),
+            keywords: _words(l.kwDnd),
+          ),
+          ZtSettingsRow.elsewhere(
+            title: l.blockedNumbers,
+            keywords: _words(l.kwBlocked),
+            onOpen: () => push(const BlockedNumbersPage()),
+          ),
+        ],
+      ),
+      ZtSettingsGroup(
+        id: 'history',
+        icon: Icons.history,
+        title: l.groupHistory,
+        summary: l.summaryHistory(HistoryRetention.label(keepDays)),
+        rows: <ZtSettingsRow>[
+          ZtSettingsRow.tile(
+            ListTile(
+              leading: const Icon(Icons.auto_delete_outlined),
+              title: Text(l.keepCallHistory),
+              subtitle: Text(HistoryRetention.label(keepDays)),
+              onTap: () => _pickRetention(context, ref, keepDays),
+            ),
+            keywords: _words(l.kwHistory),
+          ),
+          ZtSettingsRow.tile(
+            ListTile(
+              leading: const Icon(Icons.cloud_sync_outlined),
+              title: Text(l.callHistoryBackup),
+              subtitle: Text(protection.backupHistory ? l.backupOn : l.off),
+              onTap: () => push(const HistoryBackupPage()),
+            ),
+            keywords: _words(l.kwHistoryBackup),
+          ),
+          ZtSettingsRow.tile(
+            ListTile(
+              key: const ValueKey<String>('recordings-row'),
+              leading: const Icon(Icons.graphic_eq),
+              title: Text(l.recordingsAndVoicemail),
+              subtitle: Text(l.recordingsAndVoicemailShort),
+              onTap: () => push(const RecordingsPage()),
+            ),
+            keywords: _words(l.kwRecordings),
+          ),
+          ZtSettingsRow.tile(
+            // W11: off by default, like every Zero-Trust widget.
+            SwitchListTile(
+              key: const ValueKey<String>('recents-widget-details'),
+              secondary: const Icon(Icons.widgets_outlined),
+              title: Text(l.widgetDetails),
+              subtitle: Text(l.widgetDetailsBody),
+              isThreeLine: true,
+              value: ref.watch(recentsWidgetDetailsProvider),
+              onChanged: (bool on) =>
+                  ref.read(recentsWidgetDetailsProvider.notifier).set(on),
+            ),
+            keywords: _words(l.kwWidget),
+          ),
+        ],
+      ),
+      ZtSettingsGroup(
+        id: 'connected',
+        icon: Icons.hub_outlined,
+        title: l.groupConnected,
+        summary: l.summaryContacts(contactCount),
+        rows: <ZtSettingsRow>[
+          ZtSettingsRow.tile(
+            ListTile(
+              leading: const Icon(Icons.contacts_outlined),
+              title: Text(l.namesFromContacts),
+              subtitle: Text(l.namesFromContactsBody(contactCount)),
+              onTap: () async {
+                final ContactsMirror? mirror = ref
+                    .read(contactsMirrorProvider)
+                    .value;
+                await mirror?.refresh();
+              },
+            ),
+            keywords: _words(l.kwContacts),
+          ),
+          ZtSettingsRow.tile(
+            ListTile(
+              leading: const Icon(Icons.event_outlined),
+              title: Text(l.calendarAndCalls),
+              subtitle: Text(l.calendarAndCallsShort),
+              onTap: () => push(const MeetingsPage()),
+            ),
+            keywords: _words(l.kwCalendar),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  static List<String> _words(String s) => s.split(' ');
+
+  /// The protection in a few words, for the settings home.
+  static String _protectionShort(CallProtection p) {
+    final bool on =
+        p.unknownCallers != UnknownCallers.ring ||
+        p.blockHidden ||
+        p.blockedPrefixes.isNotEmpty;
+    return on ? _protectionSummary(p) : currentL10n.off;
   }
 
   static String _protectionSummary(CallProtection p) {

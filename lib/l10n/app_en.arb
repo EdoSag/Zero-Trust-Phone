@@ -826,7 +826,7 @@
   "recordCall": "Record call",
   "recordCallBody": "Kept encrypted on this phone. If Android gives only silence, it stops and tells you",
   "stopRecording": "Stop recording",
-  "recordingKept": "The recording is in Settings > Recordings and voicemail",
+  "recordingKept": "The recording is in Settings > History and recordings",
   "recordingFor": "Recording {time}",
   "@recordingFor": {
     "placeholders": {
@@ -836,5 +836,32 @@
     }
   },
   "recordingSilent": "Android gave ZT Phone only silence for this call, so nothing was recorded",
-  "recordingFailed": "Recording couldn't start. Check that ZT Phone may use the microphone"
+  "recordingFailed": "Recording couldn't start. Check that ZT Phone may use the microphone",
+  "groupCalls": "Calls",
+  "groupProtection": "Blocking and protection",
+  "groupHistory": "History and recordings",
+  "groupConnected": "Contacts and calendar",
+  "moreOptions": "More options",
+  "summaryDefaultApp": "ZT Phone handles your calls",
+  "summaryNotDefaultApp": "Another app handles calls",
+  "summaryHistory": "Call history kept: {time}",
+  "@summaryHistory": {"placeholders": {"time": {"type": "String"}}},
+  "summaryContacts": "{count, plural, =1{1 contact} other{{count} contacts}}",
+  "@summaryContacts": {"placeholders": {"count": {"type": "int"}}},
+  "kwDefaultApp": "dialer default handler",
+  "kwKeypad": "dialpad tones sounds vibration pocket proximity flip",
+  "kwQuickReplies": "reject decline message sms text",
+  "kwSim": "dual sim esim line carrier",
+  "kwAccessibility": "rtt tty hearing aid text call",
+  "kwMyCard": "business card qr share my number",
+  "kwSpeedDial": "favorites shortcut hold digit",
+  "kwProtection": "spam unknown hidden private prefix silence block robocall",
+  "kwDnd": "do not disturb dnd starred favorites silent",
+  "kwBlocked": "block blocked blacklist spam unblock",
+  "kwHistory": "call log delete clear retention recents",
+  "kwHistoryBackup": "backup sync restore call log",
+  "kwRecordings": "record recording voicemail transcript audio",
+  "kwWidget": "widget home screen recents names",
+  "kwContacts": "contacts names address book refresh",
+  "kwCalendar": "calendar meeting event reminder"
 }

@@ -6,6 +6,7 @@ import 'package:zerotrust_phone/contacts/phone_contact.dart';
 import 'package:zerotrust_phone/contacts/vault_contacts.dart';
 import 'package:zerotrust_phone/data/phone_items.dart';
 import 'package:zerotrust_phone/l10n/l10n.dart';
+import 'package:zerotrust_phone/pages/blocked_numbers_page.dart';
 import 'package:zerotrust_phone/pages/call_stats_page.dart';
 import 'package:zerotrust_phone/pages/home_page.dart';
 import 'package:zerotrust_phone/pages/recents_page.dart';
@@ -359,6 +360,28 @@ void main() {
       await tester.tap(stats);
       await tester.pumpAndSettle();
       expect(find.text('Who you talk to most'), findsOneWidget);
+    });
+
+    testWidgets('Home: blocked numbers and speed dial open from the menu '
+        'after Settings', (WidgetTester tester) async {
+      await pump(tester, const HomePage(), shared: log);
+      final Finder menu = find.byTooltip('More options');
+      final Rect menuRect = tester.getRect(menu);
+      final Rect settingsRect = tester.getRect(find.byTooltip('Settings'));
+      // Last in the top bar, on the same row as the gear, inside the screen.
+      expect(menuRect.center.dy, moreOrLessEquals(settingsRect.center.dy));
+      expect(menuRect.left, greaterThanOrEqualTo(settingsRect.right));
+      expect(
+        menuRect.right,
+        lessThanOrEqualTo(tester.getSize(find.byType(Scaffold).first).width),
+      );
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      expect(find.text('Speed dial'), findsOneWidget);
+      await tester.tap(find.text('Blocked numbers'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(BlockedNumbersPage), findsOneWidget);
     });
 
     testWidgets('Stats: totals, then weekly bars, then people; taller bar '

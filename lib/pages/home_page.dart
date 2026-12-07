@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:zerotrust_phone/pages/blocked_numbers_page.dart';
+import 'package:zerotrust_phone/pages/speed_dial_page.dart';
 import 'package:zerotrust_phone/pages/call_stats_page.dart';
 import 'package:zerotrust_phone/pages/contacts_page.dart';
 import 'package:zerotrust_phone/pages/dialpad_page.dart';
@@ -105,6 +107,32 @@ class _HomePageState extends ConsumerState<HomePage> {
                 builder: (_) => const PhoneSettingsPage(),
               ),
             ),
+          ),
+          // The lists a person manages: next to the calls, not in settings.
+          PopupMenuButton<Widget>(
+            key: const ValueKey<String>('home-menu'),
+            tooltip: context.l10n.moreOptions,
+            onSelected: (Widget page) => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => page)),
+            itemBuilder: (BuildContext context) => <PopupMenuEntry<Widget>>[
+              PopupMenuItem<Widget>(
+                value: const BlockedNumbersPage(),
+                child: ListTile(
+                  leading: const Icon(Icons.block),
+                  title: Text(context.l10n.blockedNumbers),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem<Widget>(
+                value: const SpeedDialPage(),
+                child: ListTile(
+                  leading: const Icon(Icons.speed),
+                  title: Text(context.l10n.speedDial),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ],
           ),
         ],
       ),
