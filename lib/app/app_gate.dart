@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
-import 'package:zerotrust_phone/app/auth_providers.dart';
 import 'package:zerotrust_phone/app/call_comfort.dart';
 import 'package:zerotrust_phone/app/history_retention.dart';
 import 'package:zerotrust_phone/app/recents_widget.dart';
@@ -27,11 +26,18 @@ import 'package:zerotrust_phone/calendar/meeting_guard.dart';
 import 'package:zerotrust_phone/calendar/phone_calendar.dart';
 import 'package:zerotrust_phone/services/notes_bridge.dart';
 
-/// Routes between the shared account screens and the dialer.
+/// The shared account gate ([ZtAccountGate]) around the dialer.
 ///
-/// Signed out: sign in or create an account. Signed in but locked (cold
-/// start, auto-lock): unlock with the account password or biometrics. A new
-/// recovery key is always shown, and confirmed, before the vault opens.
+/// With an account: sign in, unlock with the password or biometrics,
+/// recovery key first. Without one ("Use without an account"): call
+/// history backup, settings and speed dial stay on this device under a key
+/// made on the device, and unlock with the phone's screen lock or the app
+/// passcode. Signing in later offers to move them into the account. The
+/// address book, calendar, Tasks and Notes of the other ZT apps reach
+/// Phone through the account, so they need one.
+///
+/// Every screen before the dialer has a dialpad button, so a call
+/// (including an emergency call) never needs an unlock.
 class AppGate extends ConsumerStatefulWidget {
   const AppGate({super.key});
 
@@ -39,18 +45,12 @@ class AppGate extends ConsumerStatefulWidget {
   ConsumerState<AppGate> createState() => _AppGateState();
 }
 
-class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
-  /// Stays on the sign-in screen until it hands back a result, even though
-  /// Supabase reports the session a moment earlier.
-  late bool _signingIn = ref.read(currentUserProvider) == null;
-  UnlockResult? _awaitingRecoveryKey;
-
+class _AppGateState extends ConsumerState<AppGate> {
   late final Telecom _telecom = ref.read(telecomProvider);
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     // DIAL and tel: links open the dialpad even while the vault is locked:
     // dialling never waits for an unlock (P6).
     _telecom.listenForDials();
@@ -60,7 +60,6 @@ class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _telecom.dialRequests.removeListener(_onDialRequest);
     super.dispose();
   }
@@ -80,136 +79,56 @@ class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
         ),
       );
 
-  /// Sign-in and unlock screens get a dialpad button, so a call (including
-  /// an emergency call) never needs the password.
-  Widget _withDialpad(Widget screen) => Stack(
-    children: <Widget>[
-      screen,
-      PositionedDirectional(
-        top: 0,
-        start: 0,
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: IconButton.filledTonal(
-              tooltip: context.l10n.dialpadNoUnlock,
-              icon: const Icon(Icons.dialpad),
-              onPressed: _openDialpad,
-            ),
-          ),
-        ),
-      ),
-    ],
-  );
-
-  /// A key still waiting behind the recovery-key screen is zeroed when the
-  /// app leaves the foreground, so coming back asks for the password.
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached) {
-      final UnlockResult? pending = _awaitingRecoveryKey;
-      if (pending != null) {
-        pending.dek.fillRange(0, pending.dek.length, 0);
-        setState(() => _awaitingRecoveryKey = null);
-      }
-    }
-  }
-
-  Future<void> _onUnlocked(UnlockResult result) async {
-    // Phone reads the address book ZT Contacts keeps in the same account,
-    // so it also derives the Contacts key while it holds the account key.
-    await ref.read(contactsKeyProvider.notifier).deriveFrom(result.dek);
-    // And the Tasks key, to add call back tasks (P25).
-    await ref.read(tasksKeyProvider.notifier).deriveFrom(result.dek);
-    // Calendar to know meetings (P26), read only; Notes to save notes
-    // written during calls (P27).
-    await ref.read(calendarKeyProvider.notifier).deriveFrom(result.dek);
-    await ref.read(notesKeyProvider.notifier).deriveFrom(result.dek);
-    if (!mounted) return;
-    if (result.newRecoveryKey != null) {
-      setState(() {
-        _signingIn = false;
-        _awaitingRecoveryKey = result;
-      });
+  /// Phone reads the address book ZT Contacts keeps in the same account,
+  /// so it also derives the Contacts key while it holds the account key;
+  /// the Tasks key to add call back tasks (P25); Calendar to know meetings
+  /// (P26), read only; Notes to save notes written during calls (P27).
+  /// Without an account there are none of these to read.
+  Future<void> _beforeOpen(UnlockResult result) async {
+    if (result.local) {
+      ref.read(contactsKeyProvider.notifier).clear();
+      ref.read(tasksKeyProvider.notifier).clear();
+      ref.read(calendarKeyProvider.notifier).clear();
+      ref.read(notesKeyProvider.notifier).clear();
       return;
     }
-    setState(() => _signingIn = false);
-    ref
-        .read(vaultControllerProvider.notifier)
-        .unlock(result.dek, legacyDek: result.legacyDek);
+    await ref.read(contactsKeyProvider.notifier).deriveFrom(result.dek);
+    await ref.read(tasksKeyProvider.notifier).deriveFrom(result.dek);
+    await ref.read(calendarKeyProvider.notifier).deriveFrom(result.dek);
+    await ref.read(notesKeyProvider.notifier).deriveFrom(result.dek);
   }
-
-  void _forgotPassword() => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) =>
-          ZtForgotPasswordScreen(redirectTo: EmailLinks.passwordReset),
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(vaultControllerProvider, (_, VaultState next) {
-      // Don't leave a page open over a locked vault.
-      if (next is VaultLocked) {
-        Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst);
-      }
-    });
-    ref.listen(currentUserProvider, (_, user) {
-      if (user == null) {
-        // Screening hashes of the address book go with the account.
-        _telecom.clearScreeningContacts().ignore();
-        ref.read(vaultControllerProvider.notifier).lock();
-        setState(() => _signingIn = true);
-      }
-    });
-
-    final UnlockResult? pending = _awaitingRecoveryKey;
-    if (pending != null) {
-      return ZtRecoveryKeyScreen(
-        recoveryKey: pending.newRecoveryKey!,
-        onDone: () {
-          setState(() => _awaitingRecoveryKey = null);
-          ref
-              .read(vaultControllerProvider.notifier)
-              .unlock(pending.dek, legacyDek: pending.legacyDek);
-        },
-      );
-    }
-
-    if (ref.watch(passwordRecoveryProvider)) {
-      return ZtResetPasswordScreen(
-        onUnlocked: (UnlockResult result) {
-          ref.read(passwordRecoveryProvider.notifier).done();
-          _onUnlocked(result);
-        },
-      );
-    }
-
-    final user = ref.watch(currentUserProvider);
-    if (user == null || _signingIn) {
-      return _withDialpad(
-        ZtSignInScreen(
-          emailRedirectTo: EmailLinks.confirmed,
-          onUnlocked: _onUnlocked,
-          onForgotPassword: _forgotPassword,
+    final Widget gate = ZtAccountGate(
+      emailRedirectTo: EmailLinks.confirmed,
+      passwordResetRedirectTo: EmailLinks.passwordReset,
+      beforeOpen: _beforeOpen,
+      // Screening hashes of the address book go with the account.
+      onSignedOut: () => _telecom.clearScreeningContacts().ignore(),
+      // Touches count as activity for auto-lock: see ZeroTrustPhoneApp.
+      home: (_) => const _PhoneHome(),
+    );
+    if (ref.watch(vaultControllerProvider) is VaultUnlocked) return gate;
+    return Stack(
+      children: <Widget>[
+        gate,
+        PositionedDirectional(
+          top: 0,
+          start: 0,
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: IconButton.filledTonal(
+                tooltip: context.l10n.dialpadNoUnlock,
+                icon: const Icon(Icons.dialpad),
+                onPressed: _openDialpad,
+              ),
+            ),
+          ),
         ),
-      );
-    }
-
-    if (ref.watch(vaultControllerProvider) is VaultLocked) {
-      return _withDialpad(
-        ZtUnlockScreen(
-          email: user.email,
-          onUnlocked: _onUnlocked,
-          onSignOut: () => ref.read(accountServiceProvider).signOut(),
-          onForgotPassword: _forgotPassword,
-        ),
-      );
-    }
-
-    // Touches count as activity for auto-lock: see ZeroTrustPhoneApp.
-    return const _PhoneHome();
+      ],
+    );
   }
 }
 
@@ -285,6 +204,9 @@ class _PhoneHomeState extends ConsumerState<_PhoneHome>
       await ref
           .read(callBacksServiceProvider)
           .refresh(mergeCalls(shared, private));
+      // Tasks and Notes are reached through the account: without one,
+      // call notes and transcripts wait in Phone until there is one.
+      if (ref.read(ztLocalVaultOpenProvider)) return;
       // ZT Tasks writes made offline go out now.
       await ref.read(tasksBridgeProvider).flush();
       // P27: notes written on the call screen move into ZT Notes.

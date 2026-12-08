@@ -175,9 +175,14 @@ class ContactsMirror {
   }
 }
 
-/// The address book, sorted by name. Empty while locked or before the
-/// first pull.
+/// The address book, sorted by name. Empty while locked, before the
+/// first pull, or without an account.
 final phoneContactsProvider = StreamProvider<List<PhoneContact>>((ref) async* {
+  // Without an account there is no ZT Contacts address book to read.
+  if (ref.watch(ztLocalVaultOpenProvider)) {
+    yield const <PhoneContact>[];
+    return;
+  }
   final ContactsMirror mirror = await ref.watch(contactsMirrorProvider.future);
   yield* mirror.watch();
 });
