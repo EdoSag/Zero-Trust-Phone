@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:intl/intl.dart';
 import 'package:zerotrust_phone/l10n/l10n.dart';
 import 'package:zerotrust_phone/pages/recording_settings_page.dart';
@@ -208,6 +209,7 @@ class _RecordingsPageState extends ConsumerState<RecordingsPage> {
     );
     if (!mounted || action == null) return;
     final AppL10n l = context.l10n;
+    final String needsAccount = ZtL10n.of(context).errNeedsAccount;
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     if (action == 'copy') {
       await Clipboard.setData(ClipboardData(text: text));
@@ -221,7 +223,11 @@ class _RecordingsPageState extends ConsumerState<RecordingsPage> {
       messenger.showSnackBar(SnackBar(content: Text(l.savedToNotes)));
       await _load();
     } on Object {
-      messenger.showSnackBar(SnackBar(content: Text(l.notesSaveFailed)));
+      // ZT Notes is reached through the account.
+      final String text = ref.read(ztLocalVaultOpenProvider)
+          ? needsAccount
+          : l.notesSaveFailed;
+      messenger.showSnackBar(SnackBar(content: Text(text)));
     }
   }
 

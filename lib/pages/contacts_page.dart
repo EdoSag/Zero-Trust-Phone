@@ -150,11 +150,11 @@ class _FavoritesGrid extends ConsumerWidget {
   );
 }
 
-class _NoContacts extends StatelessWidget {
+class _NoContacts extends ConsumerWidget {
   const _NoContacts();
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context, WidgetRef ref) => Center(
     child: Padding(
       padding: const EdgeInsets.all(32),
       child: Column(
@@ -167,6 +167,15 @@ class _NoContacts extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(context.l10n.contactsComeFrom, textAlign: TextAlign.center),
+          // ZT Contacts' address book reaches Phone through the account.
+          if (ref.watch(ztLocalVaultOpenProvider)) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(
+              ZtL10n.of(context).errNeedsAccount,
+              key: const Key('contacts-need-account'),
+              textAlign: TextAlign.center,
+            ),
+          ],
           const SizedBox(height: 16),
           OutlinedButton.icon(
             icon: const Icon(Icons.open_in_new),
