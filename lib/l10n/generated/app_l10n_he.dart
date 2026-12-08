@@ -566,6 +566,27 @@ class AppL10nHe extends AppL10n {
   String get custom => 'מותאם';
 
   @override
+  String get vibration => 'רטט';
+
+  @override
+  String get phoneVibration => 'הרטט של הטלפון';
+
+  @override
+  String get vibrationShort => 'פעימות קצרות';
+
+  @override
+  String get vibrationLong => 'פעימות ארוכות';
+
+  @override
+  String get vibrationHeartbeat => 'דופק לב';
+
+  @override
+  String get vibrationRapid => 'מהיר';
+
+  @override
+  String get vibrationNone => 'ללא רטט';
+
+  @override
   String get sendToVoicemail => 'העברת שיחות לתא הקולי';
 
   @override
@@ -1585,7 +1606,7 @@ class AppL10nHe extends AppL10n {
   String get stopRecording => 'עצירת ההקלטה';
 
   @override
-  String get recordingKept => 'ההקלטה נמצאת בהגדרות > הקלטות ותא קולי';
+  String get recordingKept => 'ההקלטה נמצאת בהגדרות > היסטוריה והקלטות';
 
   @override
   String recordingFor(String time) {
@@ -1599,4 +1620,89 @@ class AppL10nHe extends AppL10n {
   @override
   String get recordingFailed =>
       'ההקלטה לא התחילה. כדאי לבדוק של-ZT Phone יש גישה למיקרופון';
+
+  @override
+  String get groupCalls => 'שיחות';
+
+  @override
+  String get groupProtection => 'חסימה והגנה';
+
+  @override
+  String get groupHistory => 'היסטוריה והקלטות';
+
+  @override
+  String get groupConnected => 'אנשי קשר ויומן';
+
+  @override
+  String get moreOptions => 'אפשרויות נוספות';
+
+  @override
+  String get summaryDefaultApp => 'ZT Phone מטפלת בשיחות שלך';
+
+  @override
+  String get summaryNotDefaultApp => 'אפליקציה אחרת מטפלת בשיחות';
+
+  @override
+  String summaryHistory(String time) {
+    return 'היסטוריית השיחות נשמרת: $time';
+  }
+
+  @override
+  String summaryContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count אנשי קשר',
+      one: 'איש קשר אחד',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get kwDefaultApp => 'חייגן ברירת מחדל';
+
+  @override
+  String get kwKeypad => 'לוח חיוג מקשים צלילים רטט כיס קרבה';
+
+  @override
+  String get kwQuickReplies => 'דחייה סירוב הודעה סמס';
+
+  @override
+  String get kwSim => 'סים כפול קו מפעיל';
+
+  @override
+  String get kwAccessibility => 'נגישות שמיעה מכשיר שמיעה שיחת טקסט';
+
+  @override
+  String get kwMyCard => 'כרטיס ביקור קוד שיתוף המספר שלי';
+
+  @override
+  String get kwSpeedDial => 'חיוג מהיר מועדפים קיצור';
+
+  @override
+  String get kwProtection => 'ספאם לא מוכר חסוי קידומת השתקה חסימה';
+
+  @override
+  String get kwDnd => 'נא לא להפריע כוכב מועדפים שקט';
+
+  @override
+  String get kwBlocked => 'חסימה חסומים רשימה שחורה ספאם ביטול חסימה';
+
+  @override
+  String get kwHistory => 'יומן שיחות מחיקה ניקוי שמירה אחרונות';
+
+  @override
+  String get kwHistoryBackup => 'גיבוי סנכרון שחזור יומן שיחות';
+
+  @override
+  String get kwRecordings => 'הקלטה הקלטות תא קולי תמלול שמע';
+
+  @override
+  String get kwWidget => 'ווידג\'ט יישומון מסך הבית אחרונות שמות';
+
+  @override
+  String get kwContacts => 'אנשי קשר שמות ספר כתובות רענון';
+
+  @override
+  String get kwCalendar => 'יומן לוח שנה פגישה אירוע תזכורת';
 }

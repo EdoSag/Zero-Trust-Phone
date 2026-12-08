@@ -1045,6 +1045,48 @@ abstract class AppL10n {
   /// **'Custom'**
   String get custom;
 
+  /// No description provided for @vibration.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibration'**
+  String get vibration;
+
+  /// No description provided for @phoneVibration.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s vibration'**
+  String get phoneVibration;
+
+  /// No description provided for @vibrationShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short pulses'**
+  String get vibrationShort;
+
+  /// No description provided for @vibrationLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Long pulses'**
+  String get vibrationLong;
+
+  /// No description provided for @vibrationHeartbeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Heartbeat'**
+  String get vibrationHeartbeat;
+
+  /// No description provided for @vibrationRapid.
+  ///
+  /// In en, this message translates to:
+  /// **'Rapid'**
+  String get vibrationRapid;
+
+  /// No description provided for @vibrationNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No vibration'**
+  String get vibrationNone;
+
   /// No description provided for @sendToVoicemail.
   ///
   /// In en, this message translates to:
@@ -2830,7 +2872,7 @@ abstract class AppL10n {
   /// No description provided for @recordingKept.
   ///
   /// In en, this message translates to:
-  /// **'The recording is in Settings > Recordings and voicemail'**
+  /// **'The recording is in Settings > History and recordings'**
   String get recordingKept;
 
   /// No description provided for @recordingFor.
@@ -2850,6 +2892,156 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Recording couldn\'t start. Check that ZT Phone may use the microphone'**
   String get recordingFailed;
+
+  /// No description provided for @groupCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Calls'**
+  String get groupCalls;
+
+  /// No description provided for @groupProtection.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking and protection'**
+  String get groupProtection;
+
+  /// No description provided for @groupHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History and recordings'**
+  String get groupHistory;
+
+  /// No description provided for @groupConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts and calendar'**
+  String get groupConnected;
+
+  /// No description provided for @moreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get moreOptions;
+
+  /// No description provided for @summaryDefaultApp.
+  ///
+  /// In en, this message translates to:
+  /// **'ZT Phone handles your calls'**
+  String get summaryDefaultApp;
+
+  /// No description provided for @summaryNotDefaultApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Another app handles calls'**
+  String get summaryNotDefaultApp;
+
+  /// No description provided for @summaryHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Call history kept: {time}'**
+  String summaryHistory(String time);
+
+  /// No description provided for @summaryContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 contact} other{{count} contacts}}'**
+  String summaryContacts(int count);
+
+  /// No description provided for @kwDefaultApp.
+  ///
+  /// In en, this message translates to:
+  /// **'dialer default handler'**
+  String get kwDefaultApp;
+
+  /// No description provided for @kwKeypad.
+  ///
+  /// In en, this message translates to:
+  /// **'dialpad tones sounds vibration pocket proximity flip'**
+  String get kwKeypad;
+
+  /// No description provided for @kwQuickReplies.
+  ///
+  /// In en, this message translates to:
+  /// **'reject decline message sms text'**
+  String get kwQuickReplies;
+
+  /// No description provided for @kwSim.
+  ///
+  /// In en, this message translates to:
+  /// **'dual sim esim line carrier'**
+  String get kwSim;
+
+  /// No description provided for @kwAccessibility.
+  ///
+  /// In en, this message translates to:
+  /// **'rtt tty hearing aid text call'**
+  String get kwAccessibility;
+
+  /// No description provided for @kwMyCard.
+  ///
+  /// In en, this message translates to:
+  /// **'business card qr share my number'**
+  String get kwMyCard;
+
+  /// No description provided for @kwSpeedDial.
+  ///
+  /// In en, this message translates to:
+  /// **'favorites shortcut hold digit'**
+  String get kwSpeedDial;
+
+  /// No description provided for @kwProtection.
+  ///
+  /// In en, this message translates to:
+  /// **'spam unknown hidden private prefix silence block robocall'**
+  String get kwProtection;
+
+  /// No description provided for @kwDnd.
+  ///
+  /// In en, this message translates to:
+  /// **'do not disturb dnd starred favorites silent'**
+  String get kwDnd;
+
+  /// No description provided for @kwBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'block blocked blacklist spam unblock'**
+  String get kwBlocked;
+
+  /// No description provided for @kwHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'call log delete clear retention recents'**
+  String get kwHistory;
+
+  /// No description provided for @kwHistoryBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'backup sync restore call log'**
+  String get kwHistoryBackup;
+
+  /// No description provided for @kwRecordings.
+  ///
+  /// In en, this message translates to:
+  /// **'record recording voicemail transcript audio'**
+  String get kwRecordings;
+
+  /// No description provided for @kwWidget.
+  ///
+  /// In en, this message translates to:
+  /// **'widget home screen recents names'**
+  String get kwWidget;
+
+  /// No description provided for @kwContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'contacts names address book refresh'**
+  String get kwContacts;
+
+  /// No description provided for @kwCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'calendar meeting event reminder'**
+  String get kwCalendar;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

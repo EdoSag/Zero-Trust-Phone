@@ -34,11 +34,15 @@ class ZtCallScreeningService : CallScreeningService() {
         )
         when (decision) {
             Decision.ALLOW -> {
-                // A custom ringtone is played by ZT Phone itself (CallRinger),
-                // so the system's ringtone is silenced for that call. Only
-                // when the phone would ring normally anyway; otherwise the
-                // system's own rules (vibrate, silent, Do Not Disturb) apply.
-                if (store.ringtoneFor(number) != null && canRingItself()) {
+                // A contact's own ringtone or vibration is played by ZT
+                // Phone itself (CallRinger), so the system's ringing is
+                // silenced for that call. Only when the phone would ring
+                // normally anyway, or, for a vibration pattern, when it
+                // would vibrate; otherwise the system's own rules (silent,
+                // Do Not Disturb) apply.
+                val ownVibration = store.vibrationFor(number) != null
+                val ownRinging = ownVibration || store.ringtoneFor(number) != null
+                if ((ownRinging && canRingItself()) || (ownVibration && canVibrateItself())) {
                     response.setSilenceCall(true)
                     CallRinger.expectCustom(number)
                 }
@@ -62,6 +66,14 @@ class ZtCallScreeningService : CallScreeningService() {
         val audio = getSystemService(AudioManager::class.java)
         val nm = getSystemService(NotificationManager::class.java)
         return audio.ringerMode == AudioManager.RINGER_MODE_NORMAL &&
+            nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
+    }
+
+    /** Vibrate-only mode, with nothing (Do Not Disturb) holding calls back. */
+    private fun canVibrateItself(): Boolean {
+        val audio = getSystemService(AudioManager::class.java)
+        val nm = getSystemService(NotificationManager::class.java)
+        return audio.ringerMode == AudioManager.RINGER_MODE_VIBRATE &&
             nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
     }
 

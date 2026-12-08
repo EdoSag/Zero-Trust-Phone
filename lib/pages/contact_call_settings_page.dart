@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zerotrust_phone/contacts/phone_contact.dart';
 import 'package:zerotrust_phone/data/phone_items.dart';
 import 'package:zerotrust_phone/services/private_calls.dart';
+import 'package:zerotrust_phone/services/vibration_patterns.dart';
 import 'package:zerotrust_phone/telecom/telecom.dart';
 import 'package:zerotrust_phone/l10n/l10n.dart';
 
@@ -58,6 +59,17 @@ class ContactCallSettingsPage extends ConsumerWidget {
               );
             },
           ),
+          ListTile(
+            leading: const Icon(Icons.vibration),
+            title: Text(context.l10n.vibration),
+            subtitle: Text(
+              vibrationLabel(
+                context.l10n,
+                VibrationPattern.of(settings.vibration),
+              ),
+            ),
+            onTap: () => _pickVibration(context, ref, data, settings),
+          ),
           SwitchListTile(
             secondary: const Icon(Icons.voicemail),
             title: Text(context.l10n.sendToVoicemail),
@@ -109,6 +121,27 @@ class ContactCallSettingsPage extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _pickVibration(
+    BuildContext context,
+    WidgetRef ref,
+    PhoneData data,
+    ContactCallSettings settings,
+  ) async {
+    final Telecom telecom = ref.read(telecomProvider);
+    // "" stands for the phone's own vibration; null means cancelled.
+    final String? picked = await showDialog<String>(
+      context: context,
+      builder: (BuildContext d) => _VibrationDialog(
+        current: VibrationPattern.of(settings.vibration),
+        preview: telecom.previewVibration,
+      ),
+    );
+    if (picked == null) return;
+    await data.saveContactSettings(
+      settings.copyWith(vibration: () => picked.isEmpty ? null : picked),
     );
   }
 
@@ -189,4 +222,77 @@ Future<bool?> _confirmPrivateLog(BuildContext context) {
       ],
     ),
   );
+}
+
+/// A pattern's name; null is the phone's own vibration.
+String vibrationLabel(AppL10n l, VibrationPattern? pattern) =>
+    switch (pattern) {
+      null => l.phoneVibration,
+      VibrationPattern.short => l.vibrationShort,
+      VibrationPattern.long => l.vibrationLong,
+      VibrationPattern.heartbeat => l.vibrationHeartbeat,
+      VibrationPattern.rapid => l.vibrationRapid,
+      VibrationPattern.none => l.vibrationNone,
+    };
+
+/// Tapping a pattern plays it once; "Save" keeps the one selected.
+class _VibrationDialog extends StatefulWidget {
+  const _VibrationDialog({required this.current, required this.preview});
+
+  final VibrationPattern? current;
+  final Future<void> Function(String id) preview;
+
+  @override
+  State<_VibrationDialog> createState() => _VibrationDialogState();
+}
+
+class _VibrationDialogState extends State<_VibrationDialog> {
+  /// A pattern's id; "" is the phone's own vibration.
+  late String _selected = widget.current?.id ?? '';
+
+  void _select(String? id) {
+    if (id == null) return;
+    setState(() => _selected = id);
+    // "none" stops a preview that's still playing.
+    if (id.isNotEmpty) widget.preview(id).ignore();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppL10n l = context.l10n;
+    return AlertDialog(
+      title: Text(l.vibration),
+      contentPadding: const EdgeInsets.only(top: 12),
+      content: SingleChildScrollView(
+        child: RadioGroup<String>(
+          groupValue: _selected,
+          onChanged: _select,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              RadioListTile<String>(
+                value: '',
+                title: Text(vibrationLabel(l, null)),
+              ),
+              for (final VibrationPattern p in VibrationPattern.values)
+                RadioListTile<String>(
+                  value: p.id,
+                  title: Text(vibrationLabel(l, p)),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_selected),
+          child: Text(l.save),
+        ),
+      ],
+    );
+  }
 }

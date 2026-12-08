@@ -566,6 +566,27 @@ class AppL10nEn extends AppL10n {
   String get custom => 'Custom';
 
   @override
+  String get vibration => 'Vibration';
+
+  @override
+  String get phoneVibration => 'The phone\'s vibration';
+
+  @override
+  String get vibrationShort => 'Short pulses';
+
+  @override
+  String get vibrationLong => 'Long pulses';
+
+  @override
+  String get vibrationHeartbeat => 'Heartbeat';
+
+  @override
+  String get vibrationRapid => 'Rapid';
+
+  @override
+  String get vibrationNone => 'No vibration';
+
+  @override
   String get sendToVoicemail => 'Send calls to voicemail';
 
   @override
@@ -1589,7 +1610,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get recordingKept =>
-      'The recording is in Settings > Recordings and voicemail';
+      'The recording is in Settings > History and recordings';
 
   @override
   String recordingFor(String time) {
@@ -1603,4 +1624,90 @@ class AppL10nEn extends AppL10n {
   @override
   String get recordingFailed =>
       'Recording couldn\'t start. Check that ZT Phone may use the microphone';
+
+  @override
+  String get groupCalls => 'Calls';
+
+  @override
+  String get groupProtection => 'Blocking and protection';
+
+  @override
+  String get groupHistory => 'History and recordings';
+
+  @override
+  String get groupConnected => 'Contacts and calendar';
+
+  @override
+  String get moreOptions => 'More options';
+
+  @override
+  String get summaryDefaultApp => 'ZT Phone handles your calls';
+
+  @override
+  String get summaryNotDefaultApp => 'Another app handles calls';
+
+  @override
+  String summaryHistory(String time) {
+    return 'Call history kept: $time';
+  }
+
+  @override
+  String summaryContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count contacts',
+      one: '1 contact',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get kwDefaultApp => 'dialer default handler';
+
+  @override
+  String get kwKeypad => 'dialpad tones sounds vibration pocket proximity flip';
+
+  @override
+  String get kwQuickReplies => 'reject decline message sms text';
+
+  @override
+  String get kwSim => 'dual sim esim line carrier';
+
+  @override
+  String get kwAccessibility => 'rtt tty hearing aid text call';
+
+  @override
+  String get kwMyCard => 'business card qr share my number';
+
+  @override
+  String get kwSpeedDial => 'favorites shortcut hold digit';
+
+  @override
+  String get kwProtection =>
+      'spam unknown hidden private prefix silence block robocall';
+
+  @override
+  String get kwDnd => 'do not disturb dnd starred favorites silent';
+
+  @override
+  String get kwBlocked => 'block blocked blacklist spam unblock';
+
+  @override
+  String get kwHistory => 'call log delete clear retention recents';
+
+  @override
+  String get kwHistoryBackup => 'backup sync restore call log';
+
+  @override
+  String get kwRecordings => 'record recording voicemail transcript audio';
+
+  @override
+  String get kwWidget => 'widget home screen recents names';
+
+  @override
+  String get kwContacts => 'contacts names address book refresh';
+
+  @override
+  String get kwCalendar => 'calendar meeting event reminder';
 }

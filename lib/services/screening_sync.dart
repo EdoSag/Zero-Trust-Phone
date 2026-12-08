@@ -12,6 +12,7 @@ class ScreeningRules {
     required this.contactKeys,
     required this.voicemailKeys,
     required this.ringtones,
+    this.vibrations = const <String, String>{},
     this.privateKeys = const <String>[],
   });
 
@@ -27,6 +28,7 @@ class ScreeningRules {
     final Set<String> contactKeys = <String>{};
     final Set<String> voicemailKeys = <String>{};
     final Map<String, String> ringtones = <String, String>{};
+    final Map<String, String> vibrations = <String, String>{};
     final Set<String> privateKeys = <String>{};
     for (final PhoneContact c in contacts) {
       final ContactCallSettings? s = byContact[c.id];
@@ -39,6 +41,10 @@ class ScreeningRules {
         if (s?.privateLog == true) privateKeys.add(key);
         final String? tone = s?.ringtone;
         if (tone != null && tone.isNotEmpty) ringtones[key] = tone;
+        final String? vibration = s?.vibration;
+        if (vibration != null && vibration.isNotEmpty) {
+          vibrations[key] = vibration;
+        }
       }
     }
     return ScreeningRules(
@@ -48,6 +54,7 @@ class ScreeningRules {
       contactKeys: contactKeys.toList()..sort(),
       voicemailKeys: voicemailKeys.toList()..sort(),
       ringtones: ringtones,
+      vibrations: vibrations,
       privateKeys: privateKeys.toList()..sort(),
     );
   }
@@ -58,6 +65,9 @@ class ScreeningRules {
   final List<String> contactKeys;
   final List<String> voicemailKeys;
   final Map<String, String> ringtones;
+
+  /// Lookup key to the contact's own vibration pattern id.
+  final Map<String, String> vibrations;
 
   /// P23: lookup keys whose calls leave Android's shared call log.
   final List<String> privateKeys;
@@ -71,6 +81,7 @@ class ScreeningRules {
       other.contactKeys.join('|') == contactKeys.join('|') &&
       other.voicemailKeys.join('|') == voicemailKeys.join('|') &&
       other.ringtones.toString() == ringtones.toString() &&
+      other.vibrations.toString() == vibrations.toString() &&
       other.privateKeys.join('|') == privateKeys.join('|');
 }
 

@@ -186,3 +186,39 @@ final contactDirectoryProvider = Provider<ContactDirectory>((ref) {
   final List<PhoneContact>? contacts = ref.watch(phoneContactsProvider).value;
   return contacts == null ? ContactDirectory.empty : ContactDirectory(contacts);
 });
+
+/// The contact [id] from [lists], the address book as it changes: at once
+/// when it's already there, otherwise as soon as a later list has it (a
+/// contact just made in ZT Contacts arrives with the next pull). Null
+/// when it hasn't come within [wait].
+Future<PhoneContact?> awaitContact(
+  Stream<List<PhoneContact>> lists,
+  String id, {
+  Duration wait = const Duration(seconds: 20),
+}) async {
+  final Completer<PhoneContact?> found = Completer<PhoneContact?>();
+  void finish(PhoneContact? contact) {
+    if (!found.isCompleted) found.complete(contact);
+  }
+
+  final StreamSubscription<List<PhoneContact>> subscription = lists.listen(
+    (List<PhoneContact> list) {
+      for (final PhoneContact c in list) {
+        if (c.id == id) return finish(c);
+      }
+    },
+    // The stream ended, or the vault locked.
+    onError: (Object _) => finish(null),
+    onDone: () => finish(null),
+    cancelOnError: true,
+  );
+  final Timer timer = Timer(wait, () => finish(null));
+  try {
+    return await found.future;
+  } finally {
+    // Always stop listening: a wait that ran out must not leave the
+    // address book watched.
+    timer.cancel();
+    unawaited(subscription.cancel());
+  }
+}

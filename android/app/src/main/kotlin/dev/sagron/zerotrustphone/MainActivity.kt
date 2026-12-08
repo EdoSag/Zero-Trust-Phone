@@ -40,6 +40,9 @@ class MainActivity : FlutterFragmentActivity() {
 
     /** P25: "Remind me" on a missed call, with its number. */
     private var pendingCallBackLater: String? = null
+
+    /** ZT Contacts asked for this contact's ringtone and vibration. */
+    private var pendingContactSettings: String? = null
     private var pendingRingtone: MethodChannel.Result? = null
     private var pendingCamera: MethodChannel.Result? = null
     private var pendingMicrophone: MethodChannel.Result? = null
@@ -96,6 +99,7 @@ class MainActivity : FlutterFragmentActivity() {
         pendingDialText = dialText(intent)
         pendingRecents = intent?.action == ACTION_SHOW_RECENTS
         pendingCallBackLater = callBackLater(intent)
+        pendingContactSettings = contactSettings(intent)
     }
 
     /** Tells the dialer whether a call is in progress ("Return to call"). */
@@ -128,8 +132,25 @@ class MainActivity : FlutterFragmentActivity() {
             null
         }
 
+    /**
+     * The contact id another app sent with [ACTION_CONTACT_CALL_SETTINGS].
+     * It only opens that contact's settings page, behind the vault lock,
+     * and only for an id that is in the address book.
+     */
+    private fun contactSettings(intent: Intent?): String? =
+        if (intent?.action == ACTION_CONTACT_CALL_SETTINGS) {
+            intent.getStringExtra(EXTRA_CONTACT_ID)?.takeIf { it.isNotBlank() && it.length <= 128 }
+        } else {
+            null
+        }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.action == ACTION_CONTACT_CALL_SETTINGS) {
+            pendingContactSettings = contactSettings(intent) ?: return
+            channel?.invokeMethod("contactSettingsPending", null)
+            return
+        }
         if (intent.action == ACTION_SHOW_RECENTS) {
             pendingRecents = true
             channel?.invokeMethod("recentsPending", null)
@@ -324,6 +345,7 @@ class MainActivity : FlutterFragmentActivity() {
                         val voicemailKeys = call.argument<List<String>>("voicemailKeys") ?: emptyList()
                         val ringtones = call.argument<Map<String, String>>("ringtones") ?: emptyMap()
                         val privateKeys = call.argument<List<String>>("privateKeys") ?: emptyList()
+                        val vibrations = call.argument<Map<String, String>>("vibrations") ?: emptyMap()
                         val app = applicationContext
                         // Thousands of numbers to hash with a long address
                         // book: never on the main thread, where it froze
@@ -338,6 +360,7 @@ class MainActivity : FlutterFragmentActivity() {
                                     voicemailKeys = voicemailKeys,
                                     ringtones = ringtones,
                                     privateKeys = privateKeys,
+                                    vibrations = vibrations,
                                 )
                             } catch (_: Exception) {
                                 // The rules saved before stay in place.
@@ -381,6 +404,14 @@ class MainActivity : FlutterFragmentActivity() {
                     "consumeCallBackLater" -> {
                         result.success(pendingCallBackLater)
                         pendingCallBackLater = null
+                    }
+                    "consumeContactSettings" -> {
+                        result.success(pendingContactSettings)
+                        pendingContactSettings = null
+                    }
+                    "previewVibration" -> {
+                        CallRinger.preview(this, call.argument<String>("id"))
+                        result.success(null)
                     }
                     "clearScreeningContacts" -> {
                         val app = applicationContext
@@ -928,5 +959,7 @@ class MainActivity : FlutterFragmentActivity() {
         private const val REQUEST_RINGTONE = 3103
         const val ACTION_SHOW_RECENTS = "dev.sagron.zerotrustphone.SHOW_RECENTS"
         const val ACTION_CALL_BACK_LATER = "dev.sagron.zerotrustphone.CALL_BACK_LATER"
+        const val ACTION_CONTACT_CALL_SETTINGS = "dev.sagron.zerotrustphone.CONTACT_CALL_SETTINGS"
+        const val EXTRA_CONTACT_ID = "contactId"
     }
 }
