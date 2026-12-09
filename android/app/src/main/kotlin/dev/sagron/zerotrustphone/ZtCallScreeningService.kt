@@ -1,6 +1,7 @@
 package dev.sagron.zerotrustphone
 
 import android.app.NotificationManager
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.telecom.Call
 import android.telecom.CallScreeningService
@@ -39,10 +40,16 @@ class ZtCallScreeningService : CallScreeningService() {
                 // silenced for that call. Only when the phone would ring
                 // normally anyway, or, for a vibration pattern, when it
                 // would vibrate; otherwise the system's own rules (silent,
-                // Do Not Disturb) apply.
+                // Do Not Disturb) apply. Never with a car or headset on
+                // Bluetooth: Android hides a silenced call from it (no
+                // answer or decline in the car, and the answered call
+                // can stay on the phone), so that call rings the phone's
+                // own way.
                 val ownVibration = store.vibrationFor(number) != null
                 val ownRinging = ownVibration || store.ringtoneFor(number) != null
-                if ((ownRinging && canRingItself()) || (ownVibration && canVibrateItself())) {
+                if (!bluetoothCallDeviceConnected() &&
+                    ((ownRinging && canRingItself()) || (ownVibration && canVibrateItself()))
+                ) {
                     response.setSilenceCall(true)
                     CallRinger.expectCustom(number)
                 }
@@ -77,9 +84,27 @@ class ZtCallScreeningService : CallScreeningService() {
             nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
     }
 
+    /**
+     * A car kit, headset or hearing aid that takes calls is connected.
+     * Read from the audio devices, which needs no Bluetooth permission.
+     */
+    private fun bluetoothCallDeviceConnected(): Boolean = try {
+        getSystemService(AudioManager::class.java)
+            .getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            .any { it.type in BLUETOOTH_CALL_DEVICES }
+    } catch (_: RuntimeException) {
+        false
+    }
+
     enum class Decision { ALLOW, SILENCE, VOICEMAIL, BLOCK }
 
     companion object {
+        private val BLUETOOTH_CALL_DEVICES = setOf(
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            AudioDeviceInfo.TYPE_BLE_HEADSET,
+            AudioDeviceInfo.TYPE_HEARING_AID,
+        )
+
         fun decide(
             store: ScreeningStore,
             number: String,

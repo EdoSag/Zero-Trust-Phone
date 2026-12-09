@@ -364,8 +364,13 @@ class CalendarMirror {
 }
 
 /// The calendar's events (series unexpanded). Empty while locked, before
-/// the first pull, or when ZT Calendar isn't used.
+/// the first pull, when ZT Calendar isn't used, or without an account.
 final phoneEventsProvider = StreamProvider<List<PhoneEvent>>((ref) async* {
+  // Without an account there is no ZT Calendar to read.
+  if (ref.watch(ztLocalVaultOpenProvider)) {
+    yield const <PhoneEvent>[];
+    return;
+  }
   final CalendarMirror mirror = await ref.watch(calendarMirrorProvider.future);
   yield* mirror.watch();
 });
