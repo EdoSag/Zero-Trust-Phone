@@ -118,6 +118,21 @@
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"/>
 
+        <!-- The Medical ID over the lock screen, opened from its lock screen
+             notice without unlocking the phone. Its own small Flutter app
+             (medicalIdMain): only the card the user chose to keep for the
+             lock screen, no account and no vault. Not exported. -->
+        <activity
+            android:name=".MedicalIdActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            android:taskAffinity="dev.sagron.zerotrustphone.medicalid"
+            android:showWhenLocked="true"
+            android:theme="@style/NormalTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"/>
+
         <!-- Telecom binds this while ZT Phone is the default Phone app. The
              system still plays the ringtone (no IN_CALL_SERVICE_RINGING). -->
         <service
@@ -189,6 +204,10 @@
             android:value="2" />
     </application>
     <queries>
+        <!-- ZT Meds, asked for a Medical ID to show on the lock screen. -->
+        <intent>
+            <action android:name="bz.zerotrust.action.READ_MEDICAL_ID"/>
+        </intent>
         <!-- The built-in Phone app's TTY / RTT settings (P12). -->
         <intent>
             <action android:name="android.telecom.action.SHOW_CALL_ACCESSIBILITY_SETTINGS"/>

@@ -141,6 +141,7 @@ void main() {
       'Accessibility and video',
       'Voicemail',
       'My card',
+      'Medical ID',
     ]);
     expect(titles('protection'), <String>[
       'Call protection',

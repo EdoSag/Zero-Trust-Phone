@@ -1710,4 +1710,95 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get kwCalendar => 'calendar meeting event reminder';
+
+  @override
+  String get medicalId => 'Medical ID';
+
+  @override
+  String get medicalIdShort =>
+      'Allergies, medicines and who to call, on the lock screen';
+
+  @override
+  String get kwMedicalId =>
+      'emergency ice allergies blood type paramedic lock screen meds medicines sos';
+
+  @override
+  String get medicalIdBody =>
+      'In an emergency, whoever holds your phone can open your Medical ID from the lock screen without unlocking it: allergies, conditions, current medicines, blood type and who to call. It comes from ZT Meds and is kept encrypted on this phone, outside your vault, so it works while ZT Phone is locked.';
+
+  @override
+  String get medicalIdGet => 'Get from ZT Meds';
+
+  @override
+  String get medicalIdUpdate => 'Update from ZT Meds';
+
+  @override
+  String get medicalIdNoMeds =>
+      'Install ZT Meds and fill in your Medical ID there first.';
+
+  @override
+  String get medicalIdLockScreen => 'Show on the lock screen';
+
+  @override
+  String get medicalIdLockScreenBody =>
+      'A quiet \"Medical ID\" notice that opens this card without unlocking the phone';
+
+  @override
+  String get medicalIdNoticeBlocked =>
+      'Notifications are off for ZT Phone, so the lock screen can\'t show it.';
+
+  @override
+  String get medicalIdOpenSettings => 'Open settings';
+
+  @override
+  String get medicalIdRemove => 'Remove from this phone';
+
+  @override
+  String medicalIdUpdated(String date) {
+    return 'Updated $date. Changes in ZT Meds get here when you tap Update.';
+  }
+
+  @override
+  String medicalIdBorn(String date) {
+    return 'Born $date';
+  }
+
+  @override
+  String get medicalIdAllergies => 'Allergies';
+
+  @override
+  String get medicalIdConditions => 'Conditions';
+
+  @override
+  String get medicalIdMedicines => 'Current medicines';
+
+  @override
+  String get medicalIdBloodType => 'Blood type';
+
+  @override
+  String get medicalIdNotes => 'Other important information';
+
+  @override
+  String get medicalIdContacts => 'Emergency contacts';
+
+  @override
+  String get medicalIdNoneRecorded => 'None recorded';
+
+  @override
+  String get medicalIdNone => 'There is no Medical ID on this phone';
+
+  @override
+  String medicalIdCall(String name) {
+    return 'Call $name';
+  }
+
+  @override
+  String get medicalIdClose => 'Close';
+
+  @override
+  String get nativeMedicalIdTap =>
+      'Tap for allergies, medicines and emergency contacts';
+
+  @override
+  String get nativeMedicalIdChannel => 'Medical ID on the lock screen';
 }

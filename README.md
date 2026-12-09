@@ -17,6 +17,19 @@ Android only: iOS doesn't let an app replace the Phone app.
 - **Default Phone app.** ZT Phone asks for Android's Phone role
   (`RoleManager.ROLE_DIALER`). Telecom then binds `ZtInCallService` for
   every call, and the system keeps playing the ringtone.
+- **Medical ID on the lock screen (P-3).** Settings > Medical ID gets one
+  person's Medical ID from ZT Meds: ZT Phone opens Meds with the intent
+  `bz.zerotrust.action.READ_MEDICAL_ID` (only an app signed with the same
+  key is asked, `MedicalIdSource.kt`), and there the user unlocks, picks
+  whose card and taps Share. The card (allergies, conditions, current
+  medicines, blood type, notes, emergency contacts) is kept in the phone's
+  secure storage, outside the vault, and only on this phone. A quiet
+  lock screen notice (`MedicalIdNotice.kt`, no medical words in it) opens
+  `MedicalIdActivity`, a small Flutter app of its own (`medicalIdMain`)
+  that shows over the lock screen: the card and a call button per
+  emergency contact, nothing else. The notice can be turned off, and the
+  card removed, in Settings. Changes made in ZT Meds arrive when the user
+  taps Update. The notice needs the phone unlocked once after a restart.
 - **In-call screen without unlocking.** `CallActivity` runs its own Flutter
   engine with the `callMain` entry point (lib/call/in_call_app.dart): no
   account, vault or network, so a call shows at once, over the lock screen.

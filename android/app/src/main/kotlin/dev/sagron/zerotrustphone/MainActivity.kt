@@ -44,6 +44,7 @@ class MainActivity : FlutterFragmentActivity() {
     /** ZT Contacts asked for this contact's ringtone and vibration. */
     private var pendingContactSettings: String? = null
     private var pendingRingtone: MethodChannel.Result? = null
+    private var pendingMedicalId: MethodChannel.Result? = null
     private var pendingCamera: MethodChannel.Result? = null
     private var pendingMicrophone: MethodChannel.Result? = null
     @Volatile private var downloadCancelled = false
@@ -95,6 +96,8 @@ class MainActivity : FlutterFragmentActivity() {
         // exact alarms, with no broadcast. Set them again (inexact now);
         // any that came due meanwhile ring right away, late but not lost.
         CallBackAlarms.rescheduleAll(this)
+        // The lock screen Medical ID notice, back if it was swiped away.
+        MedicalIdNotice.refresh(this)
         pendingDial = dialNumber(intent)
         pendingDialText = dialText(intent)
         pendingRecents = intent?.action == ACTION_SHOW_RECENTS
@@ -519,6 +522,7 @@ class MainActivity : FlutterFragmentActivity() {
                         @Suppress("UNCHECKED_CAST")
                         NativeStrings.set(this, call.arguments as? Map<String, String> ?: emptyMap())
                         RecentCallsWidget.refresh(this)
+                        MedicalIdNotice.refresh(this)
                         result.success(null)
                     }
                     "setCallComfort" -> {
@@ -551,6 +555,12 @@ class MainActivity : FlutterFragmentActivity() {
                         CallManager.setMeetingHints(call.argument<Map<String, String>>("hints") ?: emptyMap())
                         result.success(null)
                     }
+                    "medicalIdSource" -> result.success(MedicalIdSource.intent(this) != null)
+                    "requestMedicalId" -> requestMedicalId(result)
+                    "setMedicalIdNotice" -> result.success(
+                        MedicalIdNotice.set(this, call.argument<Boolean>("on") ?: false)
+                    )
+                    "medicalIdNoticeShown" -> result.success(MedicalIdNotice.refresh(this))
                     "clearVaultNames" -> {
                         CallManager.clearVaultNames()
                         result.success(null)
@@ -638,10 +648,36 @@ class MainActivity : FlutterFragmentActivity() {
         requestPermissions(missing.toTypedArray(), REQUEST_PERMISSIONS)
     }
 
+    /**
+     * Opens ZT Meds for the user to pick whose Medical ID to share (see
+     * [MedicalIdSource]). Answers the card as JSON, or null when ZT Meds
+     * isn't installed or the user went back.
+     */
+    @Suppress("DEPRECATION")
+    private fun requestMedicalId(result: MethodChannel.Result) {
+        val intent = MedicalIdSource.intent(this)
+        if (intent == null) {
+            result.success(null)
+            return
+        }
+        pendingMedicalId?.success(null)
+        pendingMedicalId = result
+        try {
+            startActivityForResult(intent, REQUEST_MEDICAL_ID)
+        } catch (e: Exception) {
+            pendingMedicalId = null
+            result.success(null)
+        }
+    }
+
     @Deprecated("Deprecated in Java")
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_MEDICAL_ID) {
+            pendingMedicalId?.success(MedicalIdSource.card(resultCode, data))
+            pendingMedicalId = null
+        }
         if (requestCode == REQUEST_ROLE) {
             pendingRole?.success(isDefaultDialer())
             pendingRole = null
@@ -957,6 +993,7 @@ class MainActivity : FlutterFragmentActivity() {
         private const val REQUEST_MICROPHONE = 3105
         private const val REQUEST_PERMISSIONS = 3102
         private const val REQUEST_RINGTONE = 3103
+        private const val REQUEST_MEDICAL_ID = 3106
         const val ACTION_SHOW_RECENTS = "dev.sagron.zerotrustphone.SHOW_RECENTS"
         const val ACTION_CALL_BACK_LATER = "dev.sagron.zerotrustphone.CALL_BACK_LATER"
         const val ACTION_CONTACT_CALL_SETTINGS = "dev.sagron.zerotrustphone.CONTACT_CALL_SETTINGS"
