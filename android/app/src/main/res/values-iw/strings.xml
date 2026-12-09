@@ -37,4 +37,7 @@
     <string name="widget_sample_name">דנה לוי</string>
     <string name="widget_sample_missed">+972 50 000 0000</string>
     <string name="widget_locale">he</string>
+    <string name="medical_id">כרטיס רפואי</string>
+    <string name="medical_id_tap">הקשה מציגה אלרגיות, תרופות ואנשי קשר לחירום</string>
+    <string name="medical_id_channel">כרטיס רפואי במסך הנעילה</string>
 </resources>

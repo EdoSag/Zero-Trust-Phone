@@ -3042,6 +3042,162 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'calendar meeting event reminder'**
   String get kwCalendar;
+
+  /// No description provided for @medicalId.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical ID'**
+  String get medicalId;
+
+  /// No description provided for @medicalIdShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Allergies, medicines and who to call, on the lock screen'**
+  String get medicalIdShort;
+
+  /// No description provided for @kwMedicalId.
+  ///
+  /// In en, this message translates to:
+  /// **'emergency ice allergies blood type paramedic lock screen meds medicines sos'**
+  String get kwMedicalId;
+
+  /// No description provided for @medicalIdBody.
+  ///
+  /// In en, this message translates to:
+  /// **'In an emergency, whoever holds your phone can open your Medical ID from the lock screen without unlocking it: allergies, conditions, current medicines, blood type and who to call. It comes from ZT Meds and is kept encrypted on this phone, outside your vault, so it works while ZT Phone is locked.'**
+  String get medicalIdBody;
+
+  /// No description provided for @medicalIdGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Get from ZT Meds'**
+  String get medicalIdGet;
+
+  /// No description provided for @medicalIdUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update from ZT Meds'**
+  String get medicalIdUpdate;
+
+  /// No description provided for @medicalIdNoMeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Install ZT Meds and fill in your Medical ID there first.'**
+  String get medicalIdNoMeds;
+
+  /// No description provided for @medicalIdLockScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on the lock screen'**
+  String get medicalIdLockScreen;
+
+  /// No description provided for @medicalIdLockScreenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A quiet \"Medical ID\" notice that opens this card without unlocking the phone'**
+  String get medicalIdLockScreenBody;
+
+  /// No description provided for @medicalIdNoticeBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off for ZT Phone, so the lock screen can\'t show it.'**
+  String get medicalIdNoticeBlocked;
+
+  /// No description provided for @medicalIdOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get medicalIdOpenSettings;
+
+  /// No description provided for @medicalIdRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from this phone'**
+  String get medicalIdRemove;
+
+  /// No description provided for @medicalIdUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {date}. Changes in ZT Meds get here when you tap Update.'**
+  String medicalIdUpdated(String date);
+
+  /// No description provided for @medicalIdBorn.
+  ///
+  /// In en, this message translates to:
+  /// **'Born {date}'**
+  String medicalIdBorn(String date);
+
+  /// No description provided for @medicalIdAllergies.
+  ///
+  /// In en, this message translates to:
+  /// **'Allergies'**
+  String get medicalIdAllergies;
+
+  /// No description provided for @medicalIdConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Conditions'**
+  String get medicalIdConditions;
+
+  /// No description provided for @medicalIdMedicines.
+  ///
+  /// In en, this message translates to:
+  /// **'Current medicines'**
+  String get medicalIdMedicines;
+
+  /// No description provided for @medicalIdBloodType.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood type'**
+  String get medicalIdBloodType;
+
+  /// No description provided for @medicalIdNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Other important information'**
+  String get medicalIdNotes;
+
+  /// No description provided for @medicalIdContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency contacts'**
+  String get medicalIdContacts;
+
+  /// No description provided for @medicalIdNoneRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'None recorded'**
+  String get medicalIdNoneRecorded;
+
+  /// No description provided for @medicalIdNone.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no Medical ID on this phone'**
+  String get medicalIdNone;
+
+  /// No description provided for @medicalIdCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call {name}'**
+  String medicalIdCall(String name);
+
+  /// No description provided for @medicalIdClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get medicalIdClose;
+
+  /// No description provided for @nativeMedicalIdTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap for allergies, medicines and emergency contacts'**
+  String get nativeMedicalIdTap;
+
+  /// No description provided for @nativeMedicalIdChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical ID on the lock screen'**
+  String get nativeMedicalIdChannel;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

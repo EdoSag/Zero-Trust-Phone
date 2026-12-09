@@ -9,6 +9,7 @@ import 'package:zerotrust_phone/app/native_strings.dart';
 import 'package:zerotrust_phone/app/phone_config.dart';
 import 'package:zerotrust_phone/call/in_call_app.dart';
 import 'package:zerotrust_phone/l10n/l10n.dart';
+import 'package:zerotrust_phone/pages/medical_id_lock_screen.dart';
 import 'app/email_links.dart';
 
 Future<void> main() async {
@@ -44,6 +45,24 @@ Future<void> callMain() async {
     ProviderScope(
       overrides: [ztAppConfigProvider.overrideWithValue(phoneAppConfig)],
       child: const InCallApp(),
+    ),
+  );
+}
+
+/// The lock screen Medical ID's own entry point (see MedicalIdActivity.kt).
+/// No account, no vault and no network: whoever holds the locked phone
+/// sees the card the user chose to keep for the lock screen, nothing else.
+@pragma('vm:entry-point')
+Future<void> medicalIdMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await ZtLanguageController.preload().timeout(
+    const Duration(milliseconds: 150),
+    onTimeout: () {},
+  );
+  runApp(
+    ProviderScope(
+      overrides: [ztAppConfigProvider.overrideWithValue(phoneAppConfig)],
+      child: const MedicalIdLockApp(),
     ),
   );
 }

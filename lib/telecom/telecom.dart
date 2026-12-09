@@ -414,6 +414,27 @@ class Telecom {
 
   Future<void> clearVaultNames() => _call<void>('clearVaultNames');
 
+  /// Whether ZT Meds is installed and can be asked for a Medical ID.
+  Future<bool> medicalIdSource() async =>
+      await _call<bool>('medicalIdSource') ?? false;
+
+  /// Opens ZT Meds for the user to pick whose Medical ID to share. The
+  /// card as JSON; null when the user went back.
+  Future<String?> requestMedicalId() => _call<String>('requestMedicalId');
+
+  /// Turns the lock screen "Medical ID" notice on or off. False when it's
+  /// on but Android won't show it (notifications blocked).
+  Future<bool> setMedicalIdNotice(bool on) async =>
+      await _call<bool>('setMedicalIdNotice', {'on': on}) ?? true;
+
+  /// Whether the lock screen notice, when on, can be shown.
+  Future<bool> medicalIdNoticeShown() async =>
+      await _call<bool>('medicalIdNoticeShown') ?? true;
+
+  /// Opens the system screen that allows the lock screen notice again.
+  Future<void> openMedicalIdNoticeSettings() =>
+      _call<void>('openMedicalIdNoticeSettings');
+
   /// Notification words in the app's language, for the Android side
   /// (NativeStrings.kt), which shows them while Flutter isn't running.
   Future<void> setNativeStrings(Map<String, String> strings) =>

@@ -201,8 +201,11 @@ class CallBackAlarmReceiver : BroadcastReceiver() {
             // After a restart, an update, or "Alarms & reminders" being
             // allowed (so waiting reminders become exact).
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
-            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED ->
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
                 CallBackAlarms.rescheduleAll(context)
+                // The lock screen Medical ID notice comes back too.
+                MedicalIdNotice.refresh(context)
+            }
         }
     }
 }

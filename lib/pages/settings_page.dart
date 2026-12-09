@@ -12,6 +12,7 @@ import 'package:zerotrust_phone/pages/call_protection_page.dart';
 import 'package:zerotrust_phone/pages/history_backup_page.dart';
 import 'package:zerotrust_phone/pages/keypad_settings_page.dart';
 import 'package:zerotrust_phone/pages/meetings_page.dart';
+import 'package:zerotrust_phone/pages/medical_id_page.dart';
 import 'package:zerotrust_phone/pages/my_card_page.dart';
 import 'package:zerotrust_phone/pages/quick_replies_page.dart';
 import 'package:zerotrust_phone/pages/recordings_page.dart';
@@ -132,6 +133,15 @@ class PhoneSettingsPage extends ConsumerWidget {
               onTap: () => push(const MyCardPage()),
             ),
             keywords: _words(l.kwMyCard),
+          ),
+          ZtSettingsRow.tile(
+            ListTile(
+              leading: const Icon(Icons.medical_information_outlined),
+              title: Text(l.medicalId),
+              subtitle: Text(l.medicalIdShort),
+              onTap: () => push(const MedicalIdPage()),
+            ),
+            keywords: _words(l.kwMedicalId),
           ),
           ZtSettingsRow.elsewhere(
             title: l.speedDial,
