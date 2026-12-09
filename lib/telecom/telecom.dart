@@ -431,6 +431,10 @@ class Telecom {
   Future<bool> medicalIdNoticeShown() async =>
       await _call<bool>('medicalIdNoticeShown') ?? true;
 
+  /// Opens the system screen that allows the lock screen notice again.
+  Future<void> openMedicalIdNoticeSettings() =>
+      _call<void>('openMedicalIdNoticeSettings');
+
   /// Notification words in the app's language, for the Android side
   /// (NativeStrings.kt), which shows them while Flutter isn't running.
   Future<void> setNativeStrings(Map<String, String> strings) =>

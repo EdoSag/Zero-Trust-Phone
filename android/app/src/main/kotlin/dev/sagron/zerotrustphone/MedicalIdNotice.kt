@@ -81,4 +81,29 @@ object MedicalIdNotice {
             false
         }
     }
+
+    /**
+     * Opens the system screen where the notice can be allowed again: the
+     * app's notifications when they are all off, else the "Medical ID"
+     * category itself.
+     */
+    fun openSettings(context: Context) {
+        val appOn = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        val intent = if (appOn) {
+            Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, CHANNEL)
+        } else {
+            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+        }
+        try {
+            context.startActivity(intent)
+        } catch (e: android.content.ActivityNotFoundException) {
+            context.startActivity(
+                Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                    .setData(android.net.Uri.fromParts("package", context.packageName, null))
+            )
+        }
+    }
 }

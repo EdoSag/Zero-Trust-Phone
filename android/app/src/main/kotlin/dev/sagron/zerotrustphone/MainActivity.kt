@@ -120,6 +120,9 @@ class MainActivity : FlutterFragmentActivity() {
         CallManager.addListener(callListener)
         // Opening ZT Phone while a call rings goes straight to its screen.
         if (CallManager.ringing() != null) CallActivity.start(this)
+        // The lock screen Medical ID notice, back if it was swiped away
+        // while ZT Phone stayed open in the background.
+        MedicalIdNotice.refresh(this)
     }
 
     override fun onPause() {
@@ -561,6 +564,10 @@ class MainActivity : FlutterFragmentActivity() {
                         MedicalIdNotice.set(this, call.argument<Boolean>("on") ?: false)
                     )
                     "medicalIdNoticeShown" -> result.success(MedicalIdNotice.refresh(this))
+                    "openMedicalIdNoticeSettings" -> {
+                        MedicalIdNotice.openSettings(this)
+                        result.success(null)
+                    }
                     "clearVaultNames" -> {
                         CallManager.clearVaultNames()
                         result.success(null)

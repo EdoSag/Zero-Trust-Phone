@@ -51,7 +51,7 @@ class _Telecom extends Telecom {
   Future<bool> medicalIdNoticeShown() async => notificationsOn;
 
   @override
-  Future<void> fixCallAlerts() async => alertsFixed++;
+  Future<void> openMedicalIdNoticeSettings() async => alertsFixed++;
 }
 
 class _Actions extends MedicalIdScreenActions {

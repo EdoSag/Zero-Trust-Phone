@@ -31,6 +31,22 @@ class MedicalIdPage extends ConsumerStatefulWidget {
 
 class _MedicalIdPageState extends ConsumerState<MedicalIdPage> {
   bool _asking = false;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Back from the system's notification settings: check again.
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.invalidate(medicalIdNoticeShownProvider),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   Future<void> _fetch() async {
     if (_asking) return;
@@ -121,8 +137,9 @@ class _MedicalIdPageState extends ConsumerState<MedicalIdPage> {
                       title: Text(l.medicalIdNoticeBlocked),
                       trailing: TextButton(
                         onPressed: () async {
-                          await ref.read(telecomProvider).fixCallAlerts();
-                          ref.invalidate(medicalIdNoticeShownProvider);
+                          await ref
+                              .read(telecomProvider)
+                              .openMedicalIdNoticeSettings();
                         },
                         child: Text(l.medicalIdOpenSettings),
                       ),
