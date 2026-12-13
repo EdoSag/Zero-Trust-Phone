@@ -12,6 +12,7 @@ import 'package:zerotrust_phone/telecom/telecom.dart';
 import 'package:zerotrust_phone/util/dial_search.dart';
 import 'package:zerotrust_phone/util/dial_sequence.dart';
 import 'package:zerotrust_phone/util/pasted_numbers.dart';
+import 'package:zerotrust_phone/util/phone_numbers.dart';
 import 'package:zerotrust_phone/widgets/contact_avatar.dart';
 import 'package:zerotrust_phone/widgets/country_time_hint.dart';
 import 'package:zerotrust_phone/l10n/l10n.dart';
@@ -218,6 +219,15 @@ class _DialpadPageState extends ConsumerState<DialpadPage> {
     if (placed && mounted) Navigator.of(context).maybePop();
   }
 
+  /// The plus beside a typed number: ZT Contacts (or whichever app takes
+  /// Android's "add contact") opens with the number filled in. Phone never
+  /// writes the address book itself; the new contact comes back with the
+  /// next pull, and the plus goes away.
+  void _addToContacts(String number) {
+    HapticFeedback.selectionClick();
+    ref.read(telecomProvider).addContact(number).ignore();
+  }
+
   void _openPauses() => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => DialShortcutPage(
@@ -240,6 +250,14 @@ class _DialpadPageState extends ConsumerState<DialpadPage> {
 
     final String? hint = countryHintText(context, ref, _number.text);
     final CallComfort comfort = ref.watch(callComfortProvider);
+
+    // The number without pauses and waits (P15), and whether it's saved.
+    // Codes like *#06# aren't numbers to save.
+    final String bare = DialSequence.split(_number.text).$1.trim();
+    final bool canAdd =
+        PhoneNumbers.lookupKey(bare).isNotEmpty &&
+        !bare.startsWith(RegExp('[*#]')) &&
+        ref.watch(contactDirectoryProvider).lookup(bare) == null;
 
     return Scaffold(
       appBar: AppBar(
@@ -298,6 +316,19 @@ class _DialpadPageState extends ConsumerState<DialpadPage> {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Row(
                 children: <Widget>[
+                  // Always as wide as the button on the right, so the number
+                  // stays centred and doesn't jump when the plus appears.
+                  SizedBox(
+                    width: 48,
+                    child: canAdd
+                        ? IconButton(
+                            key: const ValueKey<String>('dial-add-contact'),
+                            tooltip: context.l10n.addToContacts,
+                            icon: const Icon(Icons.person_add_alt_outlined),
+                            onPressed: () => _addToContacts(bare),
+                          )
+                        : null,
+                  ),
                   Expanded(
                     child: TextField(
                       controller: _number,
