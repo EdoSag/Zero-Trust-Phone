@@ -44,6 +44,8 @@ Android only: iOS doesn't let an app replace the Phone app.
   from the account key and pulls the account's Contacts items into its own
   encrypted local file. A `ReadOnlySyncBackend` makes uploads impossible,
   so Phone can never change the address book. Edits happen in ZT Contacts.
+  A typed number that isn't saved yet gets a plus beside it on the
+  dialpad, which opens ZT Contacts' new contact with the number filled in.
 - **Call history and blocking** use Android's own call log and blocked
   numbers list (the system writes calls there whatever app is default).
   Settings > "Keep call history" deletes calls older than 1, 7, 30 or 90
