@@ -1,11 +1,12 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zero_trust_core/testing.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
+import 'package:zt_suite_items/zt_suite_items.dart';
+import 'package:zerotrust_phone/app/sibling_keys.dart';
 import 'package:zerotrust_phone/contacts/phone_contact.dart';
 import 'package:zerotrust_phone/contacts/vault_contacts.dart';
-
-import 'support/fake_sync_backend.dart';
 
 void main() {
   final Uint8List dek = Uint8List.fromList(List<int>.generate(32, (i) => i));
@@ -90,5 +91,38 @@ void main() {
     final SyncResult result = await wrongKey.sync();
     expect(result.rejected, <String>['c1']);
     expect(await mirror.all(), isEmpty);
+  });
+
+  test('a contact with no name is named by its number, never its email', () {
+    expect(
+      PhoneContact.fromItem('c1', <String, Object?>{
+        'kind': 'contact',
+        'emails': <String>['dana@example.com'],
+        'phones': <String>['050-1234567'],
+      })?.name,
+      '050-1234567',
+    );
+    expect(
+      PhoneContact.fromItem('c2', <String, Object?>{
+        'kind': 'contact',
+        'emails': <String>['dana@example.com'],
+      }),
+      isNull,
+    );
+    expect(
+      PhoneContact.fromItem('c3', <String, Object?>{
+        'kind': 'contact',
+        'company': 'Acme',
+        'phones': <String>['050-1234567'],
+      })?.name,
+      'Acme',
+    );
+  });
+
+  test('the mirrors keep their file names', () {
+    expect(phoneMirrorName(contactsAppId), 'phone_contacts');
+    expect(phoneMirrorName('calendar'), 'phone_calendar');
+    expect(phoneMirrorName('tasks'), 'phone_tasks');
+    expect(phoneMirrorName('notes'), 'phone_notes');
   });
 }

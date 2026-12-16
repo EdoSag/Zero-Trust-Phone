@@ -4,9 +4,9 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
+import 'package:zt_suite_items/zt_suite_items.dart';
 import 'package:zerotrust_phone/calendar/meeting_guard.dart';
 import 'package:zerotrust_phone/calendar/phone_calendar.dart';
-import 'package:zerotrust_phone/calendar/recurrence.dart';
 import 'package:zerotrust_phone/contacts/phone_contact.dart';
 import 'package:zerotrust_phone/contacts/vault_contacts.dart';
 import 'package:zerotrust_phone/data/mirror_items.dart';
@@ -21,14 +21,14 @@ void main() {
 
   /// A calendar like one imported from Google: years of events, many of
   /// them repeating since long ago.
-  List<PhoneEvent> bigCalendar(int count) => <PhoneEvent>[
+  List<SuiteEvent> bigCalendar(int count) => <SuiteEvent>[
     for (int i = 0; i < count; i++)
       () {
         final DateTime start = i % 5 == 0
             // A fifth of them in the coming week.
             ? now.add(Duration(hours: 1 + i % 160))
             : DateTime(2015 + i % 11, 1 + i % 12, 1 + i % 28, 8 + i % 10);
-        return PhoneEvent(
+        return SuiteEvent(
           id: 'e$i',
           title: i % 3 == 0 ? 'Coffee with First$i Last$i' : 'Event $i',
           start: start,
@@ -60,7 +60,7 @@ void main() {
     setUpAll(() => initializeDateFormatting());
 
     test('the rules for 3,000 contacts and 800 events are quick', () {
-      final List<PhoneEvent> events = bigCalendar(800);
+      final List<SuiteEvent> events = bigCalendar(800);
       final List<PhoneContact> contacts = bigAddressBook(3000);
       final Stopwatch watch = Stopwatch()..start();
       final MeetingRules rules = MeetingRules.build(
@@ -81,7 +81,7 @@ void main() {
     });
 
     test('every contact gets the same line as when asked one by one', () {
-      final List<PhoneEvent> events = bigCalendar(300);
+      final List<SuiteEvent> events = bigCalendar(300);
       final List<PhoneContact> contacts = bigAddressBook(400);
       final AppL10n en = lookupAppL10n(const Locale('en'));
       final MeetingRules rules = MeetingRules.build(
@@ -125,25 +125,25 @@ void main() {
         name: 'Dana Levi',
         phones: <String>['054-123-4567'],
       );
-      PhoneEvent event(
+      SuiteEvent event(
         String id,
         String title,
         DateTime start, {
         bool linked = false,
-      }) => PhoneEvent(
+      }) => SuiteEvent(
         id: id,
         title: title,
         start: start,
         end: start.add(const Duration(hours: 1)),
         contactIds: linked ? <String>['d'] : const <String>[],
       );
-      final List<PhoneEvent> events = <PhoneEvent>[
+      final List<SuiteEvent> events = <SuiteEvent>[
         event('late', 'Lunch', now.add(const Duration(days: 2)), linked: true),
         event('soon', 'Call DANA LEVI', now.add(const Duration(hours: 2))),
       ];
       expect(Meetings.nextWith(events, dana, now)?.title, 'Call DANA LEVI');
       expect(
-        Meetings.nextWith(<PhoneEvent>[events.first], dana, now)?.title,
+        Meetings.nextWith(<SuiteEvent>[events.first], dana, now)?.title,
         'Lunch',
       );
     });
@@ -364,7 +364,7 @@ void main() {
       PhoneContact named(String name) =>
           PhoneContact(id: name, name: name, phones: const <String>['1']);
       expect(
-        ContactsMirror.byName(<PhoneContact>[
+        contactsByName(<PhoneContact>[
           named('dana'),
           named('Avi'),
           named('Carmel'),

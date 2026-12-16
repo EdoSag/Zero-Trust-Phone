@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
+import 'package:zt_suite_items/zt_suite_items.dart';
+import 'package:zerotrust_phone/app/sibling_keys.dart';
 import 'package:zerotrust_phone/app/call_comfort.dart';
 import 'package:zerotrust_phone/app/history_retention.dart';
 import 'package:zerotrust_phone/app/recents_widget.dart';
@@ -20,7 +22,6 @@ import 'package:zerotrust_phone/pages/dialpad_page.dart';
 import 'package:zerotrust_phone/pages/home_page.dart';
 import 'package:zerotrust_phone/telecom/telecom.dart';
 import 'package:zerotrust_phone/l10n/l10n.dart';
-import 'email_links.dart';
 import 'package:intl/intl.dart';
 import 'package:zerotrust_phone/calendar/meeting_guard.dart';
 import 'package:zerotrust_phone/calendar/phone_calendar.dart';
@@ -55,6 +56,8 @@ class _AppGateState extends ConsumerState<AppGate> {
     // dialling never waits for an unlock (P6).
     _telecom.listenForDials();
     _telecom.dialRequests.addListener(_onDialRequest);
+    // Call back reminders set before they moved to the core's alarms.
+    _telecom.moveOldCallBacks().ignore();
     WidgetsBinding.instance.addPostFrameCallback((_) => _onDialRequest());
   }
 
@@ -86,23 +89,17 @@ class _AppGateState extends ConsumerState<AppGate> {
   /// Without an account there are none of these to read.
   Future<void> _beforeOpen(UnlockResult result) async {
     if (result.local) {
-      ref.read(contactsKeyProvider.notifier).clear();
-      ref.read(tasksKeyProvider.notifier).clear();
-      ref.read(calendarKeyProvider.notifier).clear();
-      ref.read(notesKeyProvider.notifier).clear();
+      ref.read(siblingKeysProvider.notifier).clear();
       return;
     }
-    await ref.read(contactsKeyProvider.notifier).deriveFrom(result.dek);
-    await ref.read(tasksKeyProvider.notifier).deriveFrom(result.dek);
-    await ref.read(calendarKeyProvider.notifier).deriveFrom(result.dek);
-    await ref.read(notesKeyProvider.notifier).deriveFrom(result.dek);
+    await ref.read(siblingKeysProvider.notifier).deriveFrom(result.dek);
   }
 
   @override
   Widget build(BuildContext context) {
     final Widget gate = ZtAccountGate(
-      emailRedirectTo: EmailLinks.confirmed,
-      passwordResetRedirectTo: EmailLinks.passwordReset,
+      emailRedirectTo: ZtEmailLinks.confirmed,
+      passwordResetRedirectTo: ZtEmailLinks.passwordResetFor('phone'),
       beforeOpen: _beforeOpen,
       // Screening hashes of the address book go with the account.
       onSignedOut: () => _telecom.clearScreeningContacts().ignore(),
@@ -270,14 +267,14 @@ class _PhoneHomeState extends ConsumerState<_PhoneHome>
     if (id == null || !mounted) return;
     // A contact made a moment ago in ZT Contacts may not be here yet:
     // pull now and wait for it, rather than dropping the request.
-    final ContactsMirror mirror;
+    final ZtSiblingMirror mirror;
     try {
       mirror = await ref.read(contactsMirrorProvider.future);
     } on Object {
       return;
     }
     mirror.refresh().ignore();
-    final PhoneContact? contact = await awaitContact(mirror.watch(), id);
+    final PhoneContact? contact = await awaitContact(watchContacts(mirror), id);
     if (contact == null || !mounted) return;
     final NavigatorState navigator = Navigator.of(context);
     navigator.popUntil((Route<dynamic> r) => r.isFirst);
@@ -329,7 +326,7 @@ class _PhoneHomeState extends ConsumerState<_PhoneHome>
   /// P26: busy times, the in-a-meeting rule and the call screen's meeting
   /// lines, to the Android side.
   void _syncMeetings() {
-    final List<PhoneEvent>? events = ref.read(phoneEventsProvider).value;
+    final List<SuiteEvent>? events = ref.read(phoneEventsProvider).value;
     final List<PhoneContact>? contacts = ref.read(phoneContactsProvider).value;
     if (events == null || contacts == null) return;
     final AppL10n l = appL10nFor(ref.read(ztLanguageProvider));

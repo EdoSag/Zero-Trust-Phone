@@ -153,8 +153,10 @@
         <receiver
             android:name=".CallBackReceiver"
             android:exported="false"/>
-        <!-- Call back reminders (P25): the alarm, and putting them back
-             after a restart or app update. -->
+        <!-- Call back reminders (P25): posts the reminder when the core's
+             alarm (ZtAlarms) is due, and brings the lock screen Medical ID
+             notice back after a restart or app update. The core sets its
+             alarms again itself. -->
         <receiver
             android:name=".CallBackAlarmReceiver"
             android:exported="false">
