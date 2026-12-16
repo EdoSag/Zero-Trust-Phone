@@ -9,8 +9,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import org.json.JSONObject
 
@@ -19,49 +17,77 @@ import org.json.JSONObject
  * on its own, even if ZT Tasks isn't installed or hasn't synced yet; the
  * matching task in ZT Tasks is for the to-do list.
  *
- * The number and time are kept on this phone encrypted with a Keystore key
- * ([LocalSealer]), so reminders survive a restart. Names aren't stored:
- * the notification looks the caller up when it shows.
+ * The alarm itself is the core's (ZtAlarms, set from Dart): it keeps the
+ * number and time on this phone encrypted with a Keystore key, sets them
+ * again after a restart or an update, and when one is due sends
+ * [ACTION_FIRE] to [CallBackAlarmReceiver] with the id and the number.
+ * The notification is still posted here, with the same channel, id and
+ * buttons. Names aren't stored: the notification looks the caller up when
+ * it shows.
+ *
+ * Reminders set by older versions sit in [PREFS] until Dart moves them to
+ * the core ([legacy], [dropLegacy]).
  */
 object CallBackAlarms {
     private const val PREFS = "zt_call_backs"
     private const val CHANNEL = "call_backs"
     const val ACTION_FIRE = "dev.sagron.zerotrustphone.CALL_BACK_DUE"
+    /** The id on an alarm set by older versions. */
     const val EXTRA_ID = "id"
 
-    fun schedule(context: Context, id: String, number: String, at: Long) {
-        val sealed = LocalSealer.seal(JSONObject().put("number", number).put("at", at).toString())
-        prefs(context).edit().putString(id, sealed).apply()
-        setAlarm(context, id, at)
-    }
+    /** The core's extras on [ACTION_FIRE] (ZtAlarms.EXTRA_ID, EXTRA_PAYLOAD). */
+    const val EXTRA_ALARM_ID = "bz.zerotrust.extra.ALARM_ID"
+    const val EXTRA_ALARM_PAYLOAD = "bz.zerotrust.extra.ALARM_PAYLOAD"
 
+    /** The reminder's notification goes (cancelled, or ticked off). */
     fun cancel(context: Context, id: String) {
-        prefs(context).edit().remove(id).apply()
-        alarms(context).cancel(alarmIntent(context, id))
+        dropLegacy(context, id)
         context.getSystemService(NotificationManager::class.java).cancel(notificationId(id))
     }
 
-    /** Signing out: no reminders for the next account. */
+    /** Signing out: no old reminders for the next account. */
     fun cancelAll(context: Context) {
         for (id in prefs(context).all.keys.toList()) cancel(context, id)
     }
 
     /**
-     * After a restart Android has forgotten every alarm; after "Alarms &
-     * reminders" is taken away, the exact ones. Reminders not yet shown
-     * are set again, and ones already due ring at once.
+     * Reminders set by older versions, to move to the core's alarms, and
+     * whether ZT Phone already asked for "Alarms & reminders".
      */
-    fun rescheduleAll(context: Context) {
+    fun legacy(context: Context): Map<String, Any> {
+        val reminders = mutableListOf<Map<String, Any>>()
         for ((id, value) in prefs(context).all) {
-            val json = (value as? String)?.let { LocalSealer.open(it) } ?: continue
-            setAlarm(context, id, JSONObject(json).optLong("at"))
+            val json = (value as? String)?.let { LocalSealer.open(it) }
+            if (json == null) {
+                // Sealed with a key that is gone: nothing to move.
+                reminders.add(mapOf("id" to id))
+                continue
+            }
+            val o = JSONObject(json)
+            reminders.add(mapOf("id" to id, "number" to o.optString("number"), "at" to o.optLong("at")))
         }
+        return mapOf(
+            "asked" to meta(context).getBoolean(KEY_ASKED_EXACT, false),
+            "reminders" to reminders,
+        )
     }
 
-    fun fire(context: Context, id: String) {
+    /** An old reminder is in the core's alarms now: its own alarm goes. */
+    fun dropLegacy(context: Context, id: String) {
+        if (!prefs(context).contains(id)) return
+        prefs(context).edit().remove(id).apply()
+        alarms(context).cancel(legacyAlarmIntent(context, id))
+    }
+
+    /** An alarm set by an older version came due before it was moved. */
+    fun fireLegacy(context: Context, id: String) {
         val sealed = prefs(context).getString(id, null) ?: return
         prefs(context).edit().remove(id).apply()
         val number = LocalSealer.open(sealed)?.let { JSONObject(it).optString("number") } ?: return
+        fire(context, id, number)
+    }
+
+    fun fire(context: Context, id: String, number: String) {
         if (number.isBlank()) return
         createChannel(context)
         val who = CallManager.nameFor(context, number) ?: number
@@ -104,54 +130,8 @@ object CallBackAlarms {
         }
     }
 
-    /**
-     * Whether reminders can ring on the minute. Android 12+ needs the
-     * "Alarms & reminders" special access for that, off by default on
-     * Android 14+; without it they're inexact (a few minutes late at most).
-     */
-    fun canBeExact(context: Context): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms(context).canScheduleExactAlarms()
-
-    /** Whether ZT Phone already asked for "Alarms & reminders" (asks once). */
-    fun askedForExact(context: Context): Boolean =
-        meta(context).getBoolean(KEY_ASKED_EXACT, false)
-
-    fun markAskedForExact(context: Context) {
-        meta(context).edit().putBoolean(KEY_ASKED_EXACT, true).apply()
-    }
-
-    /** Android's "Alarms & reminders" page for ZT Phone. False if none. */
-    fun openExactSettings(context: Context): Boolean {
-        markAskedForExact(context)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
-        return try {
-            context.startActivity(
-                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-            true
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    private fun setAlarm(context: Context, id: String, at: Long) {
-        val whenMs = maxOf(at, System.currentTimeMillis() + 1000)
-        val intent = alarmIntent(context, id)
-        if (canBeExact(context)) {
-            try {
-                alarms(context).setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMs, intent)
-                return
-            } catch (_: SecurityException) {
-                // Access taken away just now: fall back below.
-            }
-        }
-        // Inexact but allowed while the phone dozes: on time to a few
-        // minutes, without the "Alarms & reminders" special access.
-        alarms(context).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMs, intent)
-    }
-
-    private fun alarmIntent(context: Context, id: String): PendingIntent = PendingIntent.getBroadcast(
+    /** The alarm an older version set, to cancel it (same request code and data). */
+    private fun legacyAlarmIntent(context: Context, id: String): PendingIntent = PendingIntent.getBroadcast(
         context, notificationId(id),
         Intent(context, CallBackAlarmReceiver::class.java)
             .setAction(ACTION_FIRE)
@@ -172,6 +152,7 @@ object CallBackAlarms {
 
     private fun alarms(context: Context) = context.getSystemService(AlarmManager::class.java)
 
+    /** Whether an older version asked for "Alarms & reminders"; read once. */
     private const val KEY_ASKED_EXACT = "asked_exact"
 
     /** Kept apart from [prefs], whose keys are all reminder ids. */
@@ -192,20 +173,28 @@ object CallBackAlarms {
     }
 }
 
-/** The reminder is due, or the phone restarted. Not exported for FIRE. */
+/**
+ * A reminder is due (the core's alarm, or one an older version set), or
+ * the phone restarted. Not exported. The core sets its alarms again after
+ * a restart itself; this one brings back the lock screen Medical ID notice.
+ */
 class CallBackAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            CallBackAlarms.ACTION_FIRE ->
-                intent.getStringExtra(CallBackAlarms.EXTRA_ID)?.let { CallBackAlarms.fire(context, it) }
-            // After a restart, an update, or "Alarms & reminders" being
-            // allowed (so waiting reminders become exact).
-            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
-            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
-                CallBackAlarms.rescheduleAll(context)
-                // The lock screen Medical ID notice comes back too.
-                MedicalIdNotice.refresh(context)
+            CallBackAlarms.ACTION_FIRE -> {
+                val id = intent.getStringExtra(CallBackAlarms.EXTRA_ALARM_ID)
+                if (id != null) {
+                    CallBackAlarms.fire(
+                        context, id, intent.getStringExtra(CallBackAlarms.EXTRA_ALARM_PAYLOAD) ?: "",
+                    )
+                } else {
+                    intent.getStringExtra(CallBackAlarms.EXTRA_ID)?.let { CallBackAlarms.fireLegacy(context, it) }
+                }
             }
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED ->
+                // The lock screen Medical ID notice comes back.
+                MedicalIdNotice.refresh(context)
         }
     }
 }

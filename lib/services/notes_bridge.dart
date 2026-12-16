@@ -4,41 +4,11 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
+import 'package:zt_suite_items/zt_suite_items.dart';
+import 'package:zerotrust_phone/app/sibling_keys.dart';
 
 /// The ZT Notes app id, whose items are the notes.
 const String notesAppId = 'notes';
-
-/// The Notes app key of the unlocked account, derived at unlock like the
-/// Tasks key and zeroed when the vault locks. Phone only adds notes with
-/// it: notes written during a call (P27) and call transcripts (P20).
-final notesKeyProvider = NotifierProvider<NotesKey, Uint8List?>(NotesKey.new);
-
-class NotesKey extends Notifier<Uint8List?> {
-  @override
-  Uint8List? build() {
-    ref.listen(vaultControllerProvider, (_, VaultState next) {
-      if (next is VaultLocked) clear();
-    });
-    ref.onDispose(_zero);
-    return null;
-  }
-
-  Future<void> deriveFrom(Uint8List dek) async {
-    final Uint8List key = await KeyHierarchy.appKey(dek, notesAppId);
-    _zero();
-    state = key;
-  }
-
-  void clear() {
-    _zero();
-    state = null;
-  }
-
-  void _zero() {
-    final Uint8List? key = state;
-    key?.fillRange(0, key.length, 0);
-  }
-}
 
 /// A new note as ZT Notes writes it (`Note.toItemJson`), so every Notes
 /// version can read it.
@@ -61,38 +31,36 @@ class NotesBridge {
   NotesBridge(this.ref);
   final Ref ref;
 
+  /// Opens Phone's own small copy of the Notes items
+  /// (`phone_notes`) with the Notes key, runs [run], and closes it.
   Future<T> _withEngine<T>(
     Future<T> Function(ItemSyncEngine engine, ZtLocalStore store) run,
   ) async {
-    final Uint8List? unlocked = ref.read(notesKeyProvider);
+    final Uint8List? unlocked = ref.read(siblingKeysProvider)[notesAppId];
     if (unlocked == null) throw const VaultIsLocked();
+    // Our own copy, taken before any wait: a lock meanwhile zeroes the
+    // provider's.
     final Uint8List key = Uint8List.fromList(unlocked);
     try {
       final String? userId = ref.read(accountServiceProvider).currentUserId;
       if (userId == null) throw StateError('Not signed in');
-      final String path = await ZtLocalStore.pathFor(
-        appId: 'phone_notes',
-        userId: userId,
-      );
-      ZtLocalStore store;
-      try {
-        store = await ZtLocalStore.open(appKey: key, path: path);
-      } on LocalStoreUnreadable {
-        await ZtLocalStore.moveAside(path);
-        store = await ZtLocalStore.open(appKey: key, path: path);
-      }
-      final ItemSyncEngine engine = await ItemSyncEngine.fromVault(
+      final ZtSiblingMirror mirror = await ZtSiblingMirror.open(
         appId: notesAppId,
         appKey: key,
+        path: await ZtLocalStore.pathFor(
+          appId: phoneMirrorName(notesAppId),
+          userId: userId,
+        ),
         deviceId: await ref.read(ztDeviceIdProvider.future),
-        store: store,
         backend: ref.read(ztSyncBackendProvider),
+        reader: 'phone',
+        // Phone adds items here.
+        writable: true,
       );
       try {
-        return await run(engine, store);
+        return await run(mirror.engine, mirror.store);
       } finally {
-        await engine.close();
-        await store.close();
+        await mirror.close();
       }
     } finally {
       key.fillRange(0, key.length, 0);
@@ -121,7 +89,7 @@ class NotesBridge {
 
   /// Sends notes saved while offline.
   Future<void> flush() async {
-    if (ref.read(notesKeyProvider) == null) return;
+    if (ref.read(siblingKeysProvider)[notesAppId] == null) return;
     await _withEngine((ItemSyncEngine engine, ZtLocalStore store) async {
       if ((await store.dirtyItems()).isNotEmpty) {
         try {

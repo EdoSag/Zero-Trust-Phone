@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
+import 'package:zt_suite_items/zt_suite_items.dart';
 import 'package:zerotrust_phone/app/phone_config.dart';
 import 'package:zerotrust_phone/calendar/meeting_guard.dart';
 import 'package:zerotrust_phone/calendar/phone_calendar.dart';
@@ -18,7 +19,7 @@ import 'package:zerotrust_phone/services/notes_bridge.dart';
 import 'package:zerotrust_phone/services/recordings.dart';
 
 /// P26 calendar awareness and P27 in-call tools.
-PhoneEvent event(
+SuiteEvent event(
   String id,
   String title,
   DateTime start, {
@@ -29,7 +30,8 @@ PhoneEvent event(
   List<String> exdates = const <String>[],
   String? seriesId,
   DateTime? originalStart,
-}) => PhoneEvent.fromItem(id, <String, Object?>{
+  String? tz,
+}) => SuiteEvent.fromItem(id, <String, Object?>{
   'kind': 'event',
   'title': title,
   'start': allDay
@@ -42,6 +44,7 @@ PhoneEvent event(
   'contactIds': contactIds,
   'seriesId': seriesId,
   'originalStart': originalStart?.toUtc().toIso8601String(),
+  'tz': tz,
 })!;
 
 const PhoneContact dana = PhoneContact(
@@ -89,7 +92,7 @@ void main() {
   group('P26 events', () {
     test('calendars and feeds are not events', () {
       expect(
-        PhoneEvent.fromItem('c', <String, Object?>{
+        SuiteEvent.fromItem('c', <String, Object?>{
           'kind': 'calendar',
           'name': 'Work',
         }),
@@ -97,9 +100,33 @@ void main() {
       );
     });
 
+    test('a weekly meeting made in another zone keeps its wall clock', () {
+      // 9:00 in New York every Monday. New York moves its clocks on 8
+      // March 2026, weeks before Israel (27 March): the meeting moves an
+      // hour earlier in UTC, as ZT Calendar shows it. Phone used to
+      // expand it on the phone's own clock and keep it at 14:00 UTC.
+      final List<SuiteEvent> events = <SuiteEvent>[
+        event(
+          'ny',
+          'New York sync',
+          DateTime.utc(2026, 3, 2, 14).toLocal(),
+          rrule: 'FREQ=WEEKLY',
+          tz: 'America/New_York',
+        ),
+      ];
+      final List<Meeting> got = Meetings.between(
+        events,
+        DateTime.utc(2026, 3, 9),
+        DateTime.utc(2026, 3, 10),
+      );
+      expect(got.map((Meeting m) => m.start.toUtc()).toList(), <DateTime>[
+        DateTime.utc(2026, 3, 9, 13),
+      ]);
+    });
+
     test('a weekly meeting repeats, skips its exdate and a moved one', () {
       final DateTime first = DateTime(2026, 11, 2, 10);
-      final List<PhoneEvent> events = <PhoneEvent>[
+      final List<SuiteEvent> events = <SuiteEvent>[
         event(
           's',
           'Standup',
@@ -133,7 +160,7 @@ void main() {
     });
 
     test('a meeting is with a contact when linked, or named in full', () {
-      final List<PhoneEvent> events = <PhoneEvent>[
+      final List<SuiteEvent> events = <SuiteEvent>[
         event(
           'a',
           'Lunch',
@@ -152,7 +179,7 @@ void main() {
     });
 
     test('busy times join overlaps and leave out all-day events', () {
-      final List<PhoneEvent> events = <PhoneEvent>[
+      final List<SuiteEvent> events = <SuiteEvent>[
         event('a', 'A', DateTime(2026, 11, 23, 10)),
         event('b', 'B', DateTime(2026, 11, 23, 10, 30)),
         event('c', 'C', DateTime(2026, 11, 23, 14)),
@@ -193,7 +220,7 @@ void main() {
 
     test('rules: lines per number, busy times only when not "ring"', () {
       final AppL10n en = lookupAppL10n(const Locale('en'));
-      final List<PhoneEvent> events = <PhoneEvent>[
+      final List<SuiteEvent> events = <SuiteEvent>[
         event('b', 'Review with Dana Levi', DateTime(2026, 11, 24, 10)),
       ];
       final MeetingRules ring = MeetingRules.build(

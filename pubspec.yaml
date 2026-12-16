@@ -1,7 +1,7 @@
 name: zerotrust_phone
 description: "Zero-Trust Phone: a private dialer for Android, with names from your encrypted ZT Contacts."
 publish_to: none
-version: 0.12.0+21
+version: 0.12.1+22
 
 environment:
   sdk: ^3.9.0
@@ -24,13 +24,18 @@ dependencies:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zero_trust_core
-      # Core Dev after PR 120 (grouped settings).
-      ref: d41d85e4d21ed0e013c77c58bbd80b1121918e4b
+      ref: 53597a6f53a449e4e6d877410ae1b3071868a85b  # v1.4.0
+  # Reading ZT Contacts, Calendar, Tasks and Notes items (sibling keys, the
+  # read-only mirrors, typed readers), and repeating-event rules (it brings
+  # zt_recurrence and re-exports it). Same commit as zero_trust_core.
+  zt_suite_items:
+    git:
+      url: https://github.com/EdoSag/Zero-Trust-Core.git
+      path: packages/zt_suite_items
+      ref: 53597a6f53a449e4e6d877410ae1b3071868a85b  # v1.4.0
   intl: any
   flutter_riverpod: ^3.5.0
   supabase_flutter: ^2.9.0
-  # Reset links from account emails (EmailLinks).
-  app_links: ">=6.4.0 <8.0.0"
   flutter_dotenv: ^6.0.1
   url_launcher: ^6.3.1
   share_plus: ^13.3.1
@@ -44,7 +49,7 @@ dev_dependencies:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_release_checks
-      ref: c1aafc081be6947a727c91726ad5e03f25193e30  # v1.3.0
+      ref: 53597a6f53a449e4e6d877410ae1b3071868a85b  # v1.4.0
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0

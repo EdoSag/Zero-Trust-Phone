@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:zero_trust_core/zero_trust_core.dart';
 
 /// One row of Android's call history.
 class CallLogEntry {
@@ -311,46 +312,116 @@ class Telecom {
 
   /// P25: a reminder notification at [at] to call [number] back.
   /// Replaces one with the same [id].
-  Future<void> scheduleCallBack(String id, String number, DateTime at) =>
-      _call<void>('scheduleCallBack', {
-        'id': id,
-        'number': number,
-        'at': at.millisecondsSinceEpoch,
-      });
+  ///
+  /// The core keeps the alarm on this phone, sealed with a Keystore key,
+  /// and sets it again after a restart or an update ([ZtAlarms]). When it
+  /// fires, Phone's own receiver posts the notification as before (same
+  /// action, channel and notification id), looking the caller's name up
+  /// then: names aren't stored, only the number ([ZtAlarm.payload]).
+  Future<void> scheduleCallBack(String id, String number, DateTime at) async {
+    if (!isSupported) return;
+    await ZtAlarms.instance.schedule(
+      ZtAlarm(
+        id: id,
+        at: at,
+        payload: number,
+        action: const ZtAlarmAction.broadcast(
+          receiver: callBackReceiver,
+          action: callBackDueAction,
+        ),
+      ),
+    );
+  }
+
+  /// Phone's receiver for a call back reminder that is due, and its action
+  /// (CallBackAlarms.kt). Neither may change.
+  static const String callBackReceiver =
+      'dev.sagron.zerotrustphone.CallBackAlarmReceiver';
+  static const String callBackDueAction =
+      'dev.sagron.zerotrustphone.CALL_BACK_DUE';
+
+  /// Reminders set before Phone moved them to [ZtAlarms] are set again
+  /// there, once, then taken out of Phone's old store; and whether Phone
+  /// already asked for "Alarms & reminders" carries over. Runs on every
+  /// start; does nothing once they're moved.
+  Future<void> moveOldCallBacks() async {
+    if (!isSupported) return;
+    try {
+      final Map<Object?, Object?>? old = await _call<Map<Object?, Object?>>(
+        'oldCallBacks',
+      );
+      if (old == null) return;
+      if (old['asked'] == true) await ZtAlarms.instance.markExactAsked();
+      for (final Object? r in old['reminders'] as List<Object?>? ?? []) {
+        if (r is! Map<Object?, Object?>) continue;
+        final String? id = r['id'] as String?;
+        final String? number = r['number'] as String?;
+        final num? at = r['at'] as num?;
+        if (id == null || id.isEmpty) continue;
+        if (number != null && number.isNotEmpty && at != null) {
+          final bool set = await ZtAlarms.instance.schedule(
+            ZtAlarm(
+              id: id,
+              at: DateTime.fromMillisecondsSinceEpoch(at.toInt()),
+              payload: number,
+              action: const ZtAlarmAction.broadcast(
+                receiver: callBackReceiver,
+                action: callBackDueAction,
+              ),
+            ),
+          );
+          // Not set: the old alarm stays, and the next start tries again.
+          if (!set) continue;
+        }
+        await _call<void>('dropOldCallBack', {'id': id});
+      }
+    } on Object {
+      // The next start tries again; a pending reminder is also set again
+      // from the vault on the next unlocked open.
+    }
+  }
 
   /// Whether call back reminders ring on the minute ("Alarms & reminders"
   /// allowed), and whether ZT Phone already asked. Null when unknown.
   Future<ExactAlarmState?> exactAlarmState() async {
+    if (!isSupported) return null;
     try {
-      final Map<Object?, Object?>? m = await _call<Map<Object?, Object?>>(
-        'exactAlarmState',
-      );
-      if (m == null) return null;
-      return ExactAlarmState(
-        exact: m['exact'] == true,
-        asked: m['asked'] == true,
-      );
+      final ZtExactAlarmState? s = await ZtAlarms.instance.exactState();
+      if (s == null) return null;
+      return ExactAlarmState(exact: s.canBeExact, asked: s.asked);
     } on Object {
       return null;
     }
   }
 
-  Future<void> markExactAlarmsAsked() => _call<void>('markExactAlarmsAsked');
+  Future<void> markExactAlarmsAsked() async {
+    if (!isSupported) return;
+    await ZtAlarms.instance.markExactAsked();
+  }
 
   /// Opens Android's "Alarms & reminders" page for ZT Phone.
   Future<bool> openExactAlarmSettings() async =>
-      await _call<bool>('openExactAlarmSettings') ?? false;
+      isSupported && await ZtAlarms.instance.openExactSettings();
 
-  Future<void> cancelCallBack(String id) =>
-      _call<void>('cancelCallBack', {'id': id});
+  /// Cancels the reminder [id] and takes its notification away if it
+  /// already showed.
+  Future<void> cancelCallBack(String id) async {
+    if (!isSupported) return;
+    await ZtAlarms.instance.cancel(id);
+    await _call<void>('cancelCallBack', {'id': id});
+  }
 
   /// A number from the missed-call notification's "Remind me" button, to
   /// pick a time for (P25). Null when there's none.
   Future<String?> consumeCallBackLater() =>
       _call<String>('consumeCallBackLater');
 
-  Future<void> clearScreeningContacts() =>
-      _call<void>('clearScreeningContacts');
+  /// Signing out: the screening hashes, the private calls waiting for the
+  /// vault, and every call back reminder go with the account.
+  Future<void> clearScreeningContacts() async {
+    await _call<void>('clearScreeningContacts');
+    if (isSupported) await ZtAlarms.instance.cancelAll();
+  }
 
   /// Adds calls to Android's call history, skipping ones it already has.
   Future<int> insertCalls(List<Map<String, Object?>> calls) async =>

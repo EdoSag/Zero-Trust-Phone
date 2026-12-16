@@ -92,10 +92,8 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Taking "Alarms & reminders" away stops the app and cancels its
-        // exact alarms, with no broadcast. Set them again (inexact now);
-        // any that came due meanwhile ring right away, late but not lost.
-        CallBackAlarms.rescheduleAll(this)
+        // Call back reminders are the core's alarms (ZtAlarms), which it
+        // sets again when the app opens.
         // The lock screen Medical ID notice, back if it was swiped away.
         MedicalIdNotice.refresh(this)
         pendingDial = dialNumber(intent)
@@ -383,26 +381,13 @@ class MainActivity : FlutterFragmentActivity() {
                         PrivateCallLog.acknowledge(this, call.argument<List<String>>("keys") ?: emptyList())
                         result.success(null)
                     }
-                    "scheduleCallBack" -> {
-                        CallBackAlarms.schedule(
-                            this,
-                            call.argument<String>("id") ?: "",
-                            call.argument<String>("number") ?: "",
-                            (call.argument<Number>("at") ?: 0).toLong(),
-                        )
+                    // Call back reminders are set from Dart with the core's
+                    // ZtAlarms; these move the ones older versions set.
+                    "oldCallBacks" -> result.success(CallBackAlarms.legacy(this))
+                    "dropOldCallBack" -> {
+                        CallBackAlarms.dropLegacy(this, call.argument<String>("id") ?: "")
                         result.success(null)
                     }
-                    "exactAlarmState" -> result.success(
-                        mapOf(
-                            "exact" to CallBackAlarms.canBeExact(this),
-                            "asked" to CallBackAlarms.askedForExact(this),
-                        )
-                    )
-                    "markExactAlarmsAsked" -> {
-                        CallBackAlarms.markAskedForExact(this)
-                        result.success(null)
-                    }
-                    "openExactAlarmSettings" -> result.success(CallBackAlarms.openExactSettings(this))
                     "cancelCallBack" -> {
                         CallBackAlarms.cancel(this, call.argument<String>("id") ?: "")
                         result.success(null)

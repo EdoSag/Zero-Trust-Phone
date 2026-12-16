@@ -396,10 +396,7 @@ final phoneStoreProvider = FutureProvider<ZtLocalStore>(
 );
 
 StreamProvider<List<T>> _watch<T>(ZtCollection<T> c) =>
-    StreamProvider<List<T>>((ref) async* {
-      final ZtLocalStore store = await ref.watch(phoneStoreProvider.future);
-      yield* c.watch(store);
-    });
+    StreamProvider<List<T>>((ref) => ztWatchCollection(ref, c));
 
 final contactSettingsProvider = _watch(contactSettingsCollection);
 final speedDialsProvider = _watch(speedDialCollection);

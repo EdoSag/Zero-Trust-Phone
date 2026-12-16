@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
+import 'package:zt_suite_items/zt_suite_items.dart';
 import 'package:zerotrust_phone/app/history_retention.dart';
 import 'package:zerotrust_phone/app/recents_widget.dart';
 import 'package:zerotrust_phone/contacts/vault_contacts.dart';
@@ -34,8 +34,6 @@ class PhoneSettingsPage extends ConsumerWidget {
       privacyPolicyUrl: Uri.parse('https://zerotrust.bz/privacy/'),
       termsUrl: Uri.parse('https://zerotrust.bz/terms/'),
       supportUrl: Uri.parse('https://zerotrust.bz/support/'),
-      onOpenUrl: (Uri url) =>
-          launchUrl(url, mode: LaunchMode.externalApplication),
       groups: groups(context, ref),
     );
   }
@@ -242,7 +240,7 @@ class PhoneSettingsPage extends ConsumerWidget {
               title: Text(l.namesFromContacts),
               subtitle: Text(l.namesFromContactsBody(contactCount)),
               onTap: () async {
-                final ContactsMirror? mirror = ref
+                final ZtSiblingMirror? mirror = ref
                     .read(contactsMirrorProvider)
                     .value;
                 await mirror?.refresh();

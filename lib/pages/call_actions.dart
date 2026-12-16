@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:zt_suite_items/zt_suite_items.dart';
 import 'package:zerotrust_phone/app/call_comfort.dart';
 import 'package:zerotrust_phone/app/rtt_preference.dart';
 import 'package:zerotrust_phone/calendar/meeting_guard.dart';
@@ -308,8 +309,8 @@ class MeetingLine extends ConsumerWidget {
     if (!ref.watch(meetingGuardProvider).showMeetings) {
       return const SizedBox.shrink();
     }
-    final List<PhoneEvent> events =
-        ref.watch(phoneEventsProvider).value ?? const <PhoneEvent>[];
+    final List<SuiteEvent> events =
+        ref.watch(phoneEventsProvider).value ?? const <SuiteEvent>[];
     final DateTime now = DateTime.now();
     final Meeting? m = Meetings.nextWith(events, contact, now);
     if (m == null) return const SizedBox.shrink();
