@@ -96,6 +96,10 @@ class PhoneContact {
   ) {
     if (values.isEmpty) return -1;
     if (preferred != null) {
+      // The one saved, as written, before another spelling of it: two
+      // numbers can differ only in what's dialled after them (P15).
+      final int exact = values.indexOf(preferred);
+      if (exact >= 0) return exact;
       for (int i = 0; i < values.length; i++) {
         if (same(values[i], preferred)) return i;
       }

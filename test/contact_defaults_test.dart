@@ -58,6 +58,19 @@ void main() {
       ]);
     });
 
+    test('the number saved wins over another one sharing its digits', () {
+      const PhoneContact office = PhoneContact(
+        id: 'o',
+        name: 'Office',
+        phones: <String>['03-555-0100,,123', '03-555-0100,,456'],
+      );
+      expect(office.callNumber('03-555-0100,,456'), '03-555-0100,,456');
+      expect(
+        office.phonesDefaultFirst('03-555-0100,,456').first,
+        '03-555-0100,,456',
+      );
+    });
+
     test('one removed in ZT Contacts falls back to the first', () {
       expect(dana.callNumber('050-999-9999'), '+972541234567');
       expect(dana.emailAddress('old@example.com'), 'dana@home.example');
