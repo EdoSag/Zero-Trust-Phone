@@ -275,7 +275,8 @@ class AppL10nEn extends AppL10n {
   String get callHistory => 'Call history';
 
   @override
-  String get ringtoneVoicemailSim => 'Ringtone, voicemail and SIM';
+  String get ringtoneVoicemailSim =>
+      'Default number, ringtone, voicemail and SIM';
 
   @override
   String get addToContacts => 'Add to contacts';
@@ -1801,4 +1802,36 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get nativeMedicalIdChannel => 'Medical ID on the lock screen';
+
+  @override
+  String get callDefault => 'Call (default)';
+
+  @override
+  String get sendEmail => 'Send an email';
+
+  @override
+  String get sendEmailDefault => 'Send an email (default)';
+
+  @override
+  String get noMailApp => 'No app on this phone can write an email.';
+
+  @override
+  String get holdToMakeDefault =>
+      'Touch and hold a number or address to make it the one a tap uses.';
+
+  @override
+  String get defaultNumber => 'Default number';
+
+  @override
+  String get defaultEmail => 'Default email';
+
+  @override
+  String defaultNumberSet(String name, String number) {
+    return '$name\'s default number is now $number';
+  }
+
+  @override
+  String defaultEmailSet(String name, String email) {
+    return '$name\'s default email is now $email';
+  }
 }

@@ -114,7 +114,7 @@
   "next": "Next",
   "sendAMessage": "Send a message",
   "callHistory": "Call history",
-  "ringtoneVoicemailSim": "Ringtone, voicemail and SIM",
+  "ringtoneVoicemailSim": "Default number, ringtone, voicemail and SIM",
   "addToContacts": "Add to contacts",
   "editBeforeCalling": "Edit number before calling",
   "copyNumber": "Copy number",
@@ -892,5 +892,16 @@
   "@medicalIdCall": {"placeholders": {"name": {"type": "String"}}},
   "medicalIdClose": "Close",
   "nativeMedicalIdTap": "Tap for allergies, medicines and emergency contacts",
-  "nativeMedicalIdChannel": "Medical ID on the lock screen"
+  "nativeMedicalIdChannel": "Medical ID on the lock screen",
+  "callDefault": "Call (default)",
+  "sendEmail": "Send an email",
+  "sendEmailDefault": "Send an email (default)",
+  "noMailApp": "No app on this phone can write an email.",
+  "holdToMakeDefault": "Touch and hold a number or address to make it the one a tap uses.",
+  "defaultNumber": "Default number",
+  "defaultEmail": "Default email",
+  "defaultNumberSet": "{name}'s default number is now {number}",
+  "@defaultNumberSet": {"placeholders": {"name": {"type": "String"}, "number": {"type": "String"}}},
+  "defaultEmailSet": "{name}'s default email is now {email}",
+  "@defaultEmailSet": {"placeholders": {"name": {"type": "String"}, "email": {"type": "String"}}}
 }

@@ -274,7 +274,7 @@ class AppL10nHe extends AppL10n {
   String get callHistory => 'היסטוריית שיחות';
 
   @override
-  String get ringtoneVoicemailSim => 'רינגטון, תא קולי ו-SIM';
+  String get ringtoneVoicemailSim => 'מספר ברירת מחדל, רינגטון, תא קולי ו-SIM';
 
   @override
   String get addToContacts => 'הוספה לאנשי הקשר';
@@ -1795,4 +1795,36 @@ class AppL10nHe extends AppL10n {
 
   @override
   String get nativeMedicalIdChannel => 'כרטיס רפואי במסך הנעילה';
+
+  @override
+  String get callDefault => 'שיחה (ברירת מחדל)';
+
+  @override
+  String get sendEmail => 'שליחת אימייל';
+
+  @override
+  String get sendEmailDefault => 'שליחת אימייל (ברירת מחדל)';
+
+  @override
+  String get noMailApp => 'אין בטלפון אפליקציה שיכולה לכתוב אימייל.';
+
+  @override
+  String get holdToMakeDefault =>
+      'לחיצה ארוכה על מספר או כתובת קובעת שהקשה תשתמש בהם.';
+
+  @override
+  String get defaultNumber => 'מספר ברירת מחדל';
+
+  @override
+  String get defaultEmail => 'אימייל ברירת מחדל';
+
+  @override
+  String defaultNumberSet(String name, String number) {
+    return 'מספר ברירת המחדל של $name הוא עכשיו $number';
+  }
+
+  @override
+  String defaultEmailSet(String name, String email) {
+    return 'אימייל ברירת המחדל של $name הוא עכשיו $email';
+  }
 }

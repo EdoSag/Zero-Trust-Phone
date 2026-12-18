@@ -11,8 +11,9 @@ final phoneAccountsProvider = FutureProvider<List<PhoneAccount>>(
   (ref) => ref.watch(telecomProvider).phoneAccounts(),
 );
 
-/// A contact's own ringtone, "always send to voicemail" (P7) and the SIM
-/// to call them with (P6). Encrypted in the account like all Phone data.
+/// A contact's default number and email address (when they have several),
+/// own ringtone, "always send to voicemail" (P7) and the SIM to call them
+/// with (P6). Encrypted in the account like all Phone data.
 class ContactCallSettingsPage extends ConsumerWidget {
   const ContactCallSettingsPage({super.key, required this.contact});
 
@@ -34,6 +35,45 @@ class ContactCallSettingsPage extends ConsumerWidget {
       appBar: AppBar(title: Text(contact.name)),
       body: ListView(
         children: <Widget>[
+          // The number a tap calls and the address "Send an email" uses.
+          if (contact.phones.length > 1)
+            ListTile(
+              key: const ValueKey<String>('default-number'),
+              leading: const Icon(Icons.call_outlined),
+              title: Text(context.l10n.defaultNumber),
+              subtitle: Text(ltr(contact.callNumber(settings.defaultPhone)!)),
+              onTap: () async {
+                final String? picked = await _pickDefault(
+                  context,
+                  title: context.l10n.defaultNumber,
+                  values: contact.phones,
+                  current: contact.callNumber(settings.defaultPhone)!,
+                );
+                if (picked == null) return;
+                await data.saveContactSettings(
+                  settings.copyWith(defaultPhone: () => picked),
+                );
+              },
+            ),
+          if (contact.emails.length > 1)
+            ListTile(
+              key: const ValueKey<String>('default-email'),
+              leading: const Icon(Icons.email_outlined),
+              title: Text(context.l10n.defaultEmail),
+              subtitle: Text(ltr(contact.emailAddress(settings.defaultEmail)!)),
+              onTap: () async {
+                final String? picked = await _pickDefault(
+                  context,
+                  title: context.l10n.defaultEmail,
+                  values: contact.emails,
+                  current: contact.emailAddress(settings.defaultEmail)!,
+                );
+                if (picked == null) return;
+                await data.saveContactSettings(
+                  settings.copyWith(defaultEmail: () => picked),
+                );
+              },
+            ),
           ListTile(
             leading: const Icon(Icons.music_note_outlined),
             title: Text(context.l10n.ringtone),
@@ -123,6 +163,35 @@ class ContactCallSettingsPage extends ConsumerWidget {
       ),
     );
   }
+
+  /// One of [values]; null when the dialog was closed.
+  Future<String?> _pickDefault(
+    BuildContext context, {
+    required String title,
+    required List<String> values,
+    required String current,
+  }) => showDialog<String>(
+    context: context,
+    builder: (BuildContext d) => SimpleDialog(
+      title: Text(title),
+      children: <Widget>[
+        for (final String v in values)
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(d).pop(v),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  v == current ? Icons.check : null,
+                  color: Theme.of(d).colorScheme.primary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(ltr(v))),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
 
   Future<void> _pickVibration(
     BuildContext context,
