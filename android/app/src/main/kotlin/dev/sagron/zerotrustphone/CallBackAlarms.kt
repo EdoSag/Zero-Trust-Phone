@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import org.json.JSONObject
 
@@ -77,6 +78,31 @@ object CallBackAlarms {
         if (!prefs(context).contains(id)) return
         prefs(context).edit().remove(id).apply()
         alarms(context).cancel(legacyAlarmIntent(context, id))
+    }
+
+    /**
+     * After a restart Android has forgotten every alarm. Reminders an older
+     * version set and Dart hasn't moved to the core yet are set again here,
+     * so they still ring if the phone restarts before ZT Phone is opened.
+     * Ones already due ring at once. Same intent as [legacyAlarmIntent],
+     * so [dropLegacy] still cancels them.
+     */
+    fun restoreLegacy(context: Context) {
+        for ((id, value) in prefs(context).all) {
+            val json = (value as? String)?.let { LocalSealer.open(it) } ?: continue
+            val at = maxOf(JSONObject(json).optLong("at"), System.currentTimeMillis() + 1000)
+            val intent = legacyAlarmIntent(context, id)
+            val manager = alarms(context)
+            try {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || manager.canScheduleExactAlarms()) {
+                    manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+                    continue
+                }
+            } catch (_: SecurityException) {
+                // "Alarms & reminders" was taken away just now: inexact below.
+            }
+            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+        }
     }
 
     /** An alarm set by an older version came due before it was moved. */
@@ -176,7 +202,8 @@ object CallBackAlarms {
 /**
  * A reminder is due (the core's alarm, or one an older version set), or
  * the phone restarted. Not exported. The core sets its alarms again after
- * a restart itself; this one brings back the lock screen Medical ID notice.
+ * a restart itself; this one brings back reminders an older version set
+ * that aren't moved yet, and the lock screen Medical ID notice.
  */
 class CallBackAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -192,9 +219,12 @@ class CallBackAlarmReceiver : BroadcastReceiver() {
                 }
             }
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
-            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED ->
-                // The lock screen Medical ID notice comes back.
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
+                // Reminders not yet moved to the core, and the lock screen
+                // Medical ID notice, come back.
+                CallBackAlarms.restoreLegacy(context)
                 MedicalIdNotice.refresh(context)
+            }
         }
     }
 }
