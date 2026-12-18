@@ -48,6 +48,14 @@ Android only: iOS doesn't let an app replace the Phone app.
   so Phone can never change the address book. Edits happen in ZT Contacts.
   A typed number that isn't saved yet gets a plus beside it on the
   dialpad, which opens ZT Contacts' new contact with the number filled in.
+- **Default number and email per contact.** For a contact with several
+  numbers or addresses, the contact's settings in Phone (or touching and
+  holding one in the contact's sheet) pick the number a tap calls and the
+  address "Send an email" uses. The pick is saved with the contact's other
+  call settings in Phone's own encrypted items, not in ZT Contacts; one
+  removed in ZT Contacts falls back to the first. "Send an email" opens a
+  new email (`mailto:`) in the phone's mail app, such as ZT Mail; nothing
+  is sent from Phone.
 - **Call history and blocking** use Android's own call log and blocked
   numbers list (the system writes calls there whatever app is default).
   Settings > "Keep call history" deletes calls older than 1, 7, 30 or 90

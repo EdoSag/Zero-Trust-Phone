@@ -79,7 +79,7 @@
   "next": "הבא",
   "sendAMessage": "שליחת הודעה",
   "callHistory": "היסטוריית שיחות",
-  "ringtoneVoicemailSim": "רינגטון, תא קולי ו-SIM",
+  "ringtoneVoicemailSim": "מספר ברירת מחדל, רינגטון, תא קולי ו-SIM",
   "addToContacts": "הוספה לאנשי הקשר",
   "editBeforeCalling": "עריכת המספר לפני החיוג",
   "copyNumber": "העתקת המספר",
@@ -516,5 +516,14 @@
   "medicalIdCall": "התקשרות אל {name}",
   "medicalIdClose": "סגירה",
   "nativeMedicalIdTap": "הקשה מציגה אלרגיות, תרופות ואנשי קשר לחירום",
-  "nativeMedicalIdChannel": "כרטיס רפואי במסך הנעילה"
+  "nativeMedicalIdChannel": "כרטיס רפואי במסך הנעילה",
+  "callDefault": "שיחה (ברירת מחדל)",
+  "sendEmail": "שליחת אימייל",
+  "sendEmailDefault": "שליחת אימייל (ברירת מחדל)",
+  "noMailApp": "אין בטלפון אפליקציה שיכולה לכתוב אימייל.",
+  "holdToMakeDefault": "לחיצה ארוכה על מספר או כתובת קובעת שהקשה תשתמש בהם.",
+  "defaultNumber": "מספר ברירת מחדל",
+  "defaultEmail": "אימייל ברירת מחדל",
+  "defaultNumberSet": "מספר ברירת המחדל של {name} הוא עכשיו {number}",
+  "defaultEmailSet": "אימייל ברירת המחדל של {name} הוא עכשיו {email}"
 }

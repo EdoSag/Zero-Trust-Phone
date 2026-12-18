@@ -574,7 +574,7 @@ abstract class AppL10n {
   /// No description provided for @ringtoneVoicemailSim.
   ///
   /// In en, this message translates to:
-  /// **'Ringtone, voicemail and SIM'**
+  /// **'Default number, ringtone, voicemail and SIM'**
   String get ringtoneVoicemailSim;
 
   /// No description provided for @addToContacts.
@@ -3198,6 +3198,60 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Medical ID on the lock screen'**
   String get nativeMedicalIdChannel;
+
+  /// No description provided for @callDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Call (default)'**
+  String get callDefault;
+
+  /// No description provided for @sendEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Send an email'**
+  String get sendEmail;
+
+  /// No description provided for @sendEmailDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Send an email (default)'**
+  String get sendEmailDefault;
+
+  /// No description provided for @noMailApp.
+  ///
+  /// In en, this message translates to:
+  /// **'No app on this phone can write an email.'**
+  String get noMailApp;
+
+  /// No description provided for @holdToMakeDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold a number or address to make it the one a tap uses.'**
+  String get holdToMakeDefault;
+
+  /// No description provided for @defaultNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Default number'**
+  String get defaultNumber;
+
+  /// No description provided for @defaultEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Default email'**
+  String get defaultEmail;
+
+  /// No description provided for @defaultNumberSet.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s default number is now {number}'**
+  String defaultNumberSet(String name, String number);
+
+  /// No description provided for @defaultEmailSet.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s default email is now {email}'**
+  String defaultEmailSet(String name, String email);
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

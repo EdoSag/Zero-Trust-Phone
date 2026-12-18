@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zerotrust_phone/contacts/phone_contact.dart';
+import 'package:zerotrust_phone/data/phone_items.dart';
 import 'package:zerotrust_phone/contacts/vault_contacts.dart';
 import 'package:zerotrust_phone/pages/call_actions.dart';
 import 'package:zerotrust_phone/pages/recents_page.dart';
@@ -72,15 +73,15 @@ class FavoritesPage extends ConsumerWidget {
               itemCount: favorites.length,
               itemBuilder: (BuildContext context, int i) {
                 final PhoneContact c = favorites[i];
+                // A tap calls their default number (set in ZT Phone).
+                final String number = c.callNumber(
+                  ref.watch(contactSettingsByIdProvider)[c.id]?.defaultPhone,
+                )!;
                 return InkWell(
                   borderRadius: BorderRadius.circular(16),
-                  onTap: () => placeCall(ref, c.phones.first),
-                  onLongPress: () => showNumberSheet(
-                    context,
-                    ref,
-                    number: c.phones.first,
-                    contact: c,
-                  ),
+                  onTap: () => placeCall(ref, number),
+                  onLongPress: () =>
+                      showNumberSheet(context, ref, number: number, contact: c),
                   child: Semantics(
                     button: true,
                     label: context.l10n.callName(c.name),
