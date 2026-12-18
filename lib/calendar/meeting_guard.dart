@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
+import 'package:zt_suite_items/zt_suite_items.dart';
 import 'package:zerotrust_phone/calendar/phone_calendar.dart';
 import 'package:zerotrust_phone/contacts/phone_contact.dart';
 import 'package:zerotrust_phone/l10n/l10n.dart';
@@ -120,7 +121,7 @@ class MeetingRules {
   });
 
   factory MeetingRules.build({
-    required List<PhoneEvent> events,
+    required List<SuiteEvent> events,
     required List<PhoneContact> contacts,
     required MeetingGuard guard,
     required AppL10n l10n,

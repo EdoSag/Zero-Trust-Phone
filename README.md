@@ -1,5 +1,7 @@
 # Zero-Trust Phone
 
+![Zero-Trust Phone](fastlane/metadata/android/en-US/images/featureGraphic.png)
+
 A private dialer for Android. It replaces the built-in Phone app: dialpad,
 in-call screen, call history, favorites and blocked numbers, with caller
 names from your end-to-end encrypted [ZT
@@ -17,6 +19,19 @@ Android only: iOS doesn't let an app replace the Phone app.
 - **Default Phone app.** ZT Phone asks for Android's Phone role
   (`RoleManager.ROLE_DIALER`). Telecom then binds `ZtInCallService` for
   every call, and the system keeps playing the ringtone.
+- **Medical ID on the lock screen (P-3).** Settings > Medical ID gets one
+  person's Medical ID from ZT Meds: ZT Phone opens Meds with the intent
+  `bz.zerotrust.action.READ_MEDICAL_ID` (only an app signed with the same
+  key is asked, `MedicalIdSource.kt`), and there the user unlocks, picks
+  whose card and taps Share. The card (allergies, conditions, current
+  medicines, blood type, notes, emergency contacts) is kept in the phone's
+  secure storage, outside the vault, and only on this phone. A quiet
+  lock screen notice (`MedicalIdNotice.kt`, no medical words in it) opens
+  `MedicalIdActivity`, a small Flutter app of its own (`medicalIdMain`)
+  that shows over the lock screen: the card and a call button per
+  emergency contact, nothing else. The notice can be turned off, and the
+  card removed, in Settings. Changes made in ZT Meds arrive when the user
+  taps Update. The notice needs the phone unlocked once after a restart.
 - **In-call screen without unlocking.** `CallActivity` runs its own Flutter
   engine with the `callMain` entry point (lib/call/in_call_app.dart): no
   account, vault or network, so a call shows at once, over the lock screen.
@@ -31,6 +46,16 @@ Android only: iOS doesn't let an app replace the Phone app.
   from the account key and pulls the account's Contacts items into its own
   encrypted local file. A `ReadOnlySyncBackend` makes uploads impossible,
   so Phone can never change the address book. Edits happen in ZT Contacts.
+  A typed number that isn't saved yet gets a plus beside it on the
+  dialpad, which opens ZT Contacts' new contact with the number filled in.
+- **Default number and email per contact.** For a contact with several
+  numbers or addresses, the contact's settings in Phone (or touching and
+  holding one in the contact's sheet) pick the number a tap calls and the
+  address "Send an email" uses. The pick is saved with the contact's other
+  call settings in Phone's own encrypted items, not in ZT Contacts; one
+  removed in ZT Contacts falls back to the first. "Send an email" opens a
+  new email (`mailto:`) in the phone's mail app, such as ZT Mail; nothing
+  is sent from Phone.
 - **Call history and blocking** use Android's own call log and blocked
   numbers list (the system writes calls there whatever app is default).
   Settings > "Keep call history" deletes calls older than 1, 7, 30 or 90
@@ -196,6 +221,14 @@ Sideloaded APKs from GitHub Releases need none of this.
   [zerotrust.bz/security](https://zerotrust.bz/security/).
 - [Privacy policy](https://zerotrust.bz/privacy/) and
   [terms](https://zerotrust.bz/terms/).
+
+## Support the project
+
+The Zero-Trust apps are free and open source, built by one developer. If they're
+useful to you, you can sponsor the work on
+[GitHub Sponsors](https://github.com/sponsors/EdoSag), once or every month.
+Sponsoring is a thank-you, not a purchase: it doesn't unlock features or change
+your account. More on [zerotrust.bz/support](https://zerotrust.bz/support/#sponsor).
 
 ## License
 

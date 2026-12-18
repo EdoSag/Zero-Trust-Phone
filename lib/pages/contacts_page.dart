@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_phone/contacts/phone_contact.dart';
 import 'package:zerotrust_phone/contacts/vault_contacts.dart';
+import 'package:zerotrust_phone/data/phone_items.dart';
 import 'package:zerotrust_phone/pages/call_actions.dart';
 import 'package:zerotrust_phone/pages/recents_page.dart';
 import 'package:zerotrust_phone/widgets/contact_avatar.dart';
@@ -51,10 +52,15 @@ class ContactsPage extends ConsumerWidget {
               : const _NoContacts();
         }
         if (favoritesOnly && query.isEmpty) return _FavoritesGrid(shown);
+        // A tap calls each contact's default number (set in ZT Phone).
+        final Map<String, ContactCallSettings> defaults = ref.watch(
+          contactSettingsByIdProvider,
+        );
         return ListView.builder(
           itemCount: shown.length,
           itemBuilder: (BuildContext context, int i) {
             final PhoneContact c = shown[i];
+            final String number = c.callNumber(defaults[c.id]?.defaultPhone)!;
             final String letter = _letter(c.name);
             final bool header =
                 query.isEmpty &&
@@ -79,20 +85,16 @@ class ContactsPage extends ConsumerWidget {
                   leading: ContactAvatar(label: c.name),
                   title: Text(c.name),
                   subtitle: Text(
-                    ltr(c.phones.first) +
+                    ltr(number) +
                         (c.phones.length > 1 ? ' +${c.phones.length - 1}' : ''),
                   ),
                   trailing: IconButton(
                     tooltip: context.l10n.callName(c.name),
                     icon: const Icon(Icons.call_outlined),
-                    onPressed: () => placeCall(ref, c.phones.first),
+                    onPressed: () => placeCall(ref, number),
                   ),
-                  onTap: () => showNumberSheet(
-                    context,
-                    ref,
-                    number: c.phones.first,
-                    contact: c,
-                  ),
+                  onTap: () =>
+                      showNumberSheet(context, ref, number: number, contact: c),
                 ),
               ],
             );
@@ -122,11 +124,14 @@ class _FavoritesGrid extends ConsumerWidget {
     itemCount: contacts.length,
     itemBuilder: (BuildContext context, int i) {
       final PhoneContact c = contacts[i];
+      final String number = c.callNumber(
+        ref.watch(contactSettingsByIdProvider)[c.id]?.defaultPhone,
+      )!;
       return InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => placeCall(ref, c.phones.first),
+        onTap: () => placeCall(ref, number),
         onLongPress: () =>
-            showNumberSheet(context, ref, number: c.phones.first, contact: c),
+            showNumberSheet(context, ref, number: number, contact: c),
         child: Semantics(
           button: true,
           label: context.l10n.callName(c.name),

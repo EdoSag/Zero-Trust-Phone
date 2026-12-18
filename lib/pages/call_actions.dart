@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:zt_suite_items/zt_suite_items.dart';
 import 'package:zerotrust_phone/app/call_comfort.dart';
 import 'package:zerotrust_phone/app/rtt_preference.dart';
 import 'package:zerotrust_phone/calendar/meeting_guard.dart';
@@ -89,7 +90,54 @@ Future<bool> placeCall(
 Future<void> sendMessage(String number) =>
     launchUrl(Uri(scheme: 'smsto', path: number));
 
-/// A contact or number: call, copy, edit before calling, block.
+/// Opens a new email to [address] in the phone's mail app (ZT Mail, when
+/// it's the one set for email). Nothing is sent from here: the person
+/// writes and sends it there. False when no app could take it.
+Future<bool> sendEmail(String address) async {
+  try {
+    return await launchUrl(Uri(scheme: 'mailto', path: address.trim()));
+  } on PlatformException {
+    return false;
+  }
+}
+
+/// Makes [value] the number ([email] false) or address a tap on [contact]
+/// uses, and says so.
+Future<void> _makeDefault(
+  BuildContext context,
+  WidgetRef ref,
+  PhoneContact contact,
+  String value, {
+  required bool email,
+}) async {
+  final ContactCallSettings settings =
+      ref.read(contactSettingsByIdProvider)[contact.id] ??
+      ContactCallSettings(contactId: contact.id);
+  final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+  final AppL10n l = context.l10n;
+  await ref
+      .read(phoneDataProvider)
+      .saveContactSettings(
+        email
+            ? settings.copyWith(defaultEmail: () => value)
+            : settings.copyWith(defaultPhone: () => value),
+      );
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(
+          email
+              ? l.defaultEmailSet(contact.name, ltr(value))
+              : l.defaultNumberSet(contact.name, ltr(value)),
+        ),
+      ),
+    );
+}
+
+/// A contact or number: call, email, copy, edit before calling, block. A
+/// contact's default number and address come first; touching and holding
+/// another one makes it the default.
 Future<void> showNumberSheet(
   BuildContext context,
   WidgetRef ref, {
@@ -98,162 +146,225 @@ Future<void> showNumberSheet(
 }) => showModalBottomSheet<void>(
   context: context,
   showDragHandle: true,
-  builder: (BuildContext sheet) {
-    final String title = contact?.name ?? number;
-    final List<String> numbers = contact != null && contact.phones.isNotEmpty
-        ? contact.phones
-        : <String>[number];
-    return SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        children: <Widget>[
-          ListTile(
-            leading: ContactAvatar(label: contact?.name ?? '', radius: 24),
-            title: Text(title, style: Theme.of(sheet).textTheme.titleLarge),
-            subtitle: contact != null && contact.company.isNotEmpty
-                ? Text(contact.company)
-                : null,
-          ),
-          // P26: the next meeting with them in ZT Calendar.
-          if (contact != null) MeetingLine(contact: contact),
-          const Divider(),
-          for (final String n in numbers)
+  builder: (BuildContext sheet) => Consumer(
+    builder: (BuildContext _, WidgetRef inner, Widget? _) {
+      final String title = contact?.name ?? number;
+      final ContactCallSettings? settings = contact == null
+          ? null
+          : inner.watch(contactSettingsByIdProvider)[contact.id];
+      final List<String> numbers = contact != null && contact.phones.isNotEmpty
+          ? contact.phonesDefaultFirst(settings?.defaultPhone)
+          : <String>[number];
+      final List<String> emails =
+          contact?.emailsDefaultFirst(settings?.defaultEmail) ??
+          const <String>[];
+      final bool pickNumber = numbers.length > 1;
+      final bool pickEmail = emails.length > 1;
+      return SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: <Widget>[
             ListTile(
-              leading: const Icon(Icons.call_outlined),
-              title: Text(ltr(n)),
-              subtitle: Text(context.l10n.call),
+              leading: ContactAvatar(label: contact?.name ?? '', radius: 24),
+              title: Text(title, style: Theme.of(sheet).textTheme.titleLarge),
+              subtitle: contact != null && contact.company.isNotEmpty
+                  ? Text(contact.company)
+                  : null,
+            ),
+            // P26: the next meeting with them in ZT Calendar.
+            if (contact != null) MeetingLine(contact: contact),
+            const Divider(),
+            for (final (int i, String n) in numbers.indexed)
+              ListTile(
+                key: ValueKey<String>('number-$n'),
+                leading: const Icon(Icons.call_outlined),
+                title: Text(ltr(n)),
+                subtitle: Text(
+                  pickNumber && i == 0
+                      ? context.l10n.callDefault
+                      : context.l10n.call,
+                ),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  placeCall(ref, n);
+                },
+                onLongPress: pickNumber && i > 0
+                    ? () {
+                        Navigator.of(sheet).pop();
+                        _makeDefault(context, ref, contact!, n, email: false);
+                      }
+                    : null,
+                // P12: only when the carrier offers video calls.
+                trailing: Consumer(
+                  builder: (BuildContext _, WidgetRef inner, Widget? _) =>
+                      inner.watch(callFeaturesProvider).value?.video ?? false
+                      ? IconButton(
+                          tooltip: context.l10n.videoCall,
+                          icon: const Icon(Icons.videocam_outlined),
+                          onPressed: () {
+                            Navigator.of(sheet).pop();
+                            placeCall(ref, n, video: true);
+                          },
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            // Their email addresses from ZT Contacts: a tap starts a new
+            // email in the phone's mail app.
+            for (final (int i, String e) in emails.indexed)
+              ListTile(
+                key: ValueKey<String>('email-$e'),
+                leading: const Icon(Icons.email_outlined),
+                title: Text(ltr(e)),
+                subtitle: Text(
+                  pickEmail && i == 0
+                      ? context.l10n.sendEmailDefault
+                      : context.l10n.sendEmail,
+                ),
+                onTap: () async {
+                  Navigator.of(sheet).pop();
+                  final ScaffoldMessengerState messenger = ScaffoldMessenger.of(
+                    context,
+                  );
+                  final String noApp = context.l10n.noMailApp;
+                  if (!await sendEmail(e)) {
+                    messenger.showSnackBar(SnackBar(content: Text(noApp)));
+                  }
+                },
+                onLongPress: pickEmail && i > 0
+                    ? () {
+                        Navigator.of(sheet).pop();
+                        _makeDefault(context, ref, contact!, e, email: true);
+                      }
+                    : null,
+              ),
+            if (pickNumber || pickEmail)
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(72, 0, 16, 8),
+                child: Text(
+                  context.l10n.holdToMakeDefault,
+                  style: Theme.of(sheet).textTheme.bodySmall,
+                ),
+              ),
+            // P15: saved "dial with pauses" shortcuts, one tap each.
+            DialShortcutTiles(
+              numbers: numbers,
+              contact: contact,
+              onBeforeCall: () => Navigator.of(sheet).pop(),
+            ),
+            ListTile(
+              leading: const Icon(Icons.visibility_off_outlined),
+              title: Text(context.l10n.callWithNumberHidden),
+              subtitle: Text(context.l10n.callWithNumberHiddenBody),
               onTap: () {
                 Navigator.of(sheet).pop();
-                placeCall(ref, n);
+                placeCall(ref, number, hideCallerId: true);
               },
-              // P12: only when the carrier offers video calls.
-              trailing: Consumer(
-                builder: (BuildContext _, WidgetRef inner, Widget? _) =>
-                    inner.watch(callFeaturesProvider).value?.video ?? false
-                    ? IconButton(
-                        tooltip: context.l10n.videoCall,
-                        icon: const Icon(Icons.videocam_outlined),
-                        onPressed: () {
-                          Navigator.of(sheet).pop();
-                          placeCall(ref, n, video: true);
-                        },
-                      )
-                    : const SizedBox.shrink(),
-              ),
             ),
-          // P15: saved "dial with pauses" shortcuts, one tap each.
-          DialShortcutTiles(
-            numbers: numbers,
-            contact: contact,
-            onBeforeCall: () => Navigator.of(sheet).pop(),
-          ),
-          ListTile(
-            leading: const Icon(Icons.visibility_off_outlined),
-            title: Text(context.l10n.callWithNumberHidden),
-            subtitle: Text(context.l10n.callWithNumberHiddenBody),
-            onTap: () {
-              Navigator.of(sheet).pop();
-              placeCall(ref, number, hideCallerId: true);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.more_time),
-            title: Text(context.l10n.dialWithPauses),
-            subtitle: Text(context.l10n.dialWithPausesShort),
-            onTap: () {
-              Navigator.of(sheet).pop();
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      DialShortcutPage(number: number, contact: contact),
-                ),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.alarm_add_outlined),
-            title: Text(context.l10n.remindMeToCallBackShort),
-            subtitle: Text(context.l10n.remindMeToCallBackBody),
-            onTap: () {
-              Navigator.of(sheet).pop();
-              showCallBackSheet(context, ref, number: number, contact: contact);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.message_outlined),
-            title: Text(context.l10n.sendAMessage),
-            onTap: () {
-              Navigator.of(sheet).pop();
-              sendMessage(number);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.history),
-            title: Text(context.l10n.callHistory),
-            onTap: () {
-              Navigator.of(sheet).pop();
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => CallDetailsPage(number: number),
-                ),
-              );
-            },
-          ),
-          if (contact != null)
             ListTile(
-              leading: const Icon(Icons.tune),
-              title: Text(context.l10n.ringtoneVoicemailSim),
+              leading: const Icon(Icons.more_time),
+              title: Text(context.l10n.dialWithPauses),
+              subtitle: Text(context.l10n.dialWithPausesShort),
               onTap: () {
                 Navigator.of(sheet).pop();
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => ContactCallSettingsPage(contact: contact),
+                    builder: (_) =>
+                        DialShortcutPage(number: number, contact: contact),
                   ),
                 );
               },
-            )
-          else
+            ),
             ListTile(
-              leading: const Icon(Icons.person_add_alt_outlined),
-              title: Text(context.l10n.addToContacts),
+              leading: const Icon(Icons.alarm_add_outlined),
+              title: Text(context.l10n.remindMeToCallBackShort),
+              subtitle: Text(context.l10n.remindMeToCallBackBody),
               onTap: () {
                 Navigator.of(sheet).pop();
-                ref.read(telecomProvider).addContact(number);
+                showCallBackSheet(
+                  context,
+                  ref,
+                  number: number,
+                  contact: contact,
+                );
               },
             ),
-          ListTile(
-            leading: const Icon(Icons.dialpad),
-            title: Text(context.l10n.editBeforeCalling),
-            onTap: () {
-              Navigator.of(sheet).pop();
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => DialpadPage(initialNumber: number),
-                ),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.copy_outlined),
-            title: Text(context.l10n.copyNumber),
-            onTap: () {
-              Clipboard.setData(ClipboardData(text: number));
-              Navigator.of(sheet).pop();
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.block),
-            title: Text(context.l10n.blockNumber),
-            subtitle: Text(context.l10n.blockNumberBody),
-            onTap: () async {
-              Navigator.of(sheet).pop();
-              await confirmBlock(context, ref, number);
-            },
-          ),
-        ],
-      ),
-    );
-  },
+            ListTile(
+              leading: const Icon(Icons.message_outlined),
+              title: Text(context.l10n.sendAMessage),
+              onTap: () {
+                Navigator.of(sheet).pop();
+                sendMessage(number);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.history),
+              title: Text(context.l10n.callHistory),
+              onTap: () {
+                Navigator.of(sheet).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => CallDetailsPage(number: number),
+                  ),
+                );
+              },
+            ),
+            if (contact != null)
+              ListTile(
+                leading: const Icon(Icons.tune),
+                title: Text(context.l10n.ringtoneVoicemailSim),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ContactCallSettingsPage(contact: contact),
+                    ),
+                  );
+                },
+              )
+            else
+              ListTile(
+                leading: const Icon(Icons.person_add_alt_outlined),
+                title: Text(context.l10n.addToContacts),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  ref.read(telecomProvider).addContact(number);
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.dialpad),
+              title: Text(context.l10n.editBeforeCalling),
+              onTap: () {
+                Navigator.of(sheet).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => DialpadPage(initialNumber: number),
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.copy_outlined),
+              title: Text(context.l10n.copyNumber),
+              onTap: () {
+                Clipboard.setData(ClipboardData(text: number));
+                Navigator.of(sheet).pop();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.block),
+              title: Text(context.l10n.blockNumber),
+              subtitle: Text(context.l10n.blockNumberBody),
+              onTap: () async {
+                Navigator.of(sheet).pop();
+                await confirmBlock(context, ref, number);
+              },
+            ),
+          ],
+        ),
+      );
+    },
+  ),
 );
 
 Future<void> confirmBlock(
@@ -308,8 +419,8 @@ class MeetingLine extends ConsumerWidget {
     if (!ref.watch(meetingGuardProvider).showMeetings) {
       return const SizedBox.shrink();
     }
-    final List<PhoneEvent> events =
-        ref.watch(phoneEventsProvider).value ?? const <PhoneEvent>[];
+    final List<SuiteEvent> events =
+        ref.watch(phoneEventsProvider).value ?? const <SuiteEvent>[];
     final DateTime now = DateTime.now();
     final Meeting? m = Meetings.nextWith(events, contact, now);
     if (m == null) return const SizedBox.shrink();

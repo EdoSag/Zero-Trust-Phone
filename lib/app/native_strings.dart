@@ -31,6 +31,10 @@ Map<String, String> nativeStrings(AppL10n l) => <String, String>{
   'nativeCallBackReminder': l.nativeCallBackReminder,
   'nativeCallBackChannel': l.nativeCallBackChannel,
   'nativeRemindMe': l.nativeRemindMe,
+  // The lock screen Medical ID notice.
+  'nativeMedicalId': l.medicalId,
+  'nativeMedicalIdTap': l.nativeMedicalIdTap,
+  'nativeMedicalIdChannel': l.nativeMedicalIdChannel,
   // The Recent calls widget (W11).
   'widgetLocale': l.localeName,
   'widgetRecents': l.widgetRecents,

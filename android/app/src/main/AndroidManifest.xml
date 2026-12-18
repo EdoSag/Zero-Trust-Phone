@@ -118,6 +118,21 @@
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"/>
 
+        <!-- The Medical ID over the lock screen, opened from its lock screen
+             notice without unlocking the phone. Its own small Flutter app
+             (medicalIdMain): only the card the user chose to keep for the
+             lock screen, no account and no vault. Not exported. -->
+        <activity
+            android:name=".MedicalIdActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            android:taskAffinity="dev.sagron.zerotrustphone.medicalid"
+            android:showWhenLocked="true"
+            android:theme="@style/NormalTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"/>
+
         <!-- Telecom binds this while ZT Phone is the default Phone app. The
              system still plays the ringtone (no IN_CALL_SERVICE_RINGING). -->
         <service
@@ -138,8 +153,10 @@
         <receiver
             android:name=".CallBackReceiver"
             android:exported="false"/>
-        <!-- Call back reminders (P25): the alarm, and putting them back
-             after a restart or app update. -->
+        <!-- Call back reminders (P25): posts the reminder when the core's
+             alarm (ZtAlarms) is due, and brings the lock screen Medical ID
+             notice back after a restart or app update. The core sets its
+             alarms again itself. -->
         <receiver
             android:name=".CallBackAlarmReceiver"
             android:exported="false">
@@ -189,6 +206,10 @@
             android:value="2" />
     </application>
     <queries>
+        <!-- ZT Meds, asked for a Medical ID to show on the lock screen. -->
+        <intent>
+            <action android:name="bz.zerotrust.action.READ_MEDICAL_ID"/>
+        </intent>
         <!-- The built-in Phone app's TTY / RTT settings (P12). -->
         <intent>
             <action android:name="android.telecom.action.SHOW_CALL_ACCESSIBILITY_SETTINGS"/>
@@ -212,6 +233,11 @@
         <intent>
             <action android:name="android.intent.action.SENDTO"/>
             <data android:scheme="sms"/>
+        </intent>
+        <!-- "Send an email" to a contact opens the phone's mail app. -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="mailto"/>
         </intent>
     </queries>
 </manifest>

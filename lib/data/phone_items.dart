@@ -19,6 +19,8 @@ class ContactCallSettings {
     this.accountLabel,
     this.hideCallerId = false,
     this.privateLog = false,
+    this.defaultPhone,
+    this.defaultEmail,
   });
 
   final String contactId;
@@ -45,13 +47,23 @@ class ContactCallSettings {
   /// are kept only in the vault.
   final bool privateLog;
 
+  /// The number a tap calls when they have several, as written in ZT
+  /// Contacts; null = their first number. One they no longer have counts
+  /// as null.
+  final String? defaultPhone;
+
+  /// The address "Send an email" writes to; null = their first one.
+  final String? defaultEmail;
+
   bool get isEmpty =>
       ringtone == null &&
       vibration == null &&
       !toVoicemail &&
       accountId == null &&
       !hideCallerId &&
-      !privateLog;
+      !privateLog &&
+      defaultPhone == null &&
+      defaultEmail == null;
 
   ContactCallSettings copyWith({
     String? Function()? ringtone,
@@ -62,6 +74,8 @@ class ContactCallSettings {
     String? Function()? accountLabel,
     bool? hideCallerId,
     bool? privateLog,
+    String? Function()? defaultPhone,
+    String? Function()? defaultEmail,
   }) => ContactCallSettings(
     contactId: contactId,
     ringtone: ringtone != null ? ringtone() : this.ringtone,
@@ -72,6 +86,8 @@ class ContactCallSettings {
     accountLabel: accountLabel != null ? accountLabel() : this.accountLabel,
     hideCallerId: hideCallerId ?? this.hideCallerId,
     privateLog: privateLog ?? this.privateLog,
+    defaultPhone: defaultPhone != null ? defaultPhone() : this.defaultPhone,
+    defaultEmail: defaultEmail != null ? defaultEmail() : this.defaultEmail,
   );
 }
 
@@ -90,6 +106,8 @@ final ZtCollection<ContactCallSettings> contactSettingsCollection =
             accountLabel: j['accountLabel'] as String?,
             hideCallerId: j['hideCallerId'] == true,
             privateLog: j['privateLog'] == true,
+            defaultPhone: j['defaultPhone'] as String?,
+            defaultEmail: j['defaultEmail'] as String?,
           ),
       toJson: (ContactCallSettings s) => <String, Object?>{
         'ringtone': s.ringtone,
@@ -100,6 +118,8 @@ final ZtCollection<ContactCallSettings> contactSettingsCollection =
         'accountLabel': s.accountLabel,
         'hideCallerId': s.hideCallerId,
         'privateLog': s.privateLog,
+        if (s.defaultPhone != null) 'defaultPhone': s.defaultPhone,
+        if (s.defaultEmail != null) 'defaultEmail': s.defaultEmail,
       },
       idOf: (ContactCallSettings s) => s.contactId,
     );
@@ -396,12 +416,19 @@ final phoneStoreProvider = FutureProvider<ZtLocalStore>(
 );
 
 StreamProvider<List<T>> _watch<T>(ZtCollection<T> c) =>
-    StreamProvider<List<T>>((ref) async* {
-      final ZtLocalStore store = await ref.watch(phoneStoreProvider.future);
-      yield* c.watch(store);
-    });
+    StreamProvider<List<T>>((ref) => ztWatchCollection(ref, c));
 
 final contactSettingsProvider = _watch(contactSettingsCollection);
+
+/// Each contact's settings by ZT Contacts id; contacts with none aren't in it.
+final contactSettingsByIdProvider = Provider<Map<String, ContactCallSettings>>(
+  (ref) => <String, ContactCallSettings>{
+    for (final ContactCallSettings s
+        in ref.watch(contactSettingsProvider).value ??
+            const <ContactCallSettings>[])
+      s.contactId: s,
+  },
+);
 final speedDialsProvider = _watch(speedDialCollection);
 final dialShortcutsProvider = _watch(dialShortcutCollection);
 final privateCallsProvider = _watch(privateCallsCollection);

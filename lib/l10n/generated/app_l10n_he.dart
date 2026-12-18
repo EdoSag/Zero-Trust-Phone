@@ -274,7 +274,7 @@ class AppL10nHe extends AppL10n {
   String get callHistory => 'היסטוריית שיחות';
 
   @override
-  String get ringtoneVoicemailSim => 'רינגטון, תא קולי ו-SIM';
+  String get ringtoneVoicemailSim => 'מספר ברירת מחדל, רינגטון, תא קולי ו-SIM';
 
   @override
   String get addToContacts => 'הוספה לאנשי הקשר';
@@ -1705,4 +1705,126 @@ class AppL10nHe extends AppL10n {
 
   @override
   String get kwCalendar => 'יומן לוח שנה פגישה אירוע תזכורת';
+
+  @override
+  String get medicalId => 'כרטיס רפואי';
+
+  @override
+  String get medicalIdShort => 'אלרגיות, תרופות ולמי להתקשר, במסך הנעילה';
+
+  @override
+  String get kwMedicalId =>
+      'חירום אלרגיות סוג דם פרמדיק מסך נעילה תרופות מזהה רפואי';
+
+  @override
+  String get medicalIdBody =>
+      'במקרה חירום, מי שמחזיק בטלפון שלך יכול לפתוח את הכרטיס הרפואי שלך ממסך הנעילה בלי לפתוח את הנעילה: אלרגיות, מצבים רפואיים, תרופות נוכחיות, סוג דם ולמי להתקשר. הוא מגיע מ-ZT Meds ונשמר מוצפן בטלפון הזה, מחוץ לכספת שלך, כדי שיעבוד גם כש-ZT Phone נעול.';
+
+  @override
+  String get medicalIdGet => 'קבלה מ-ZT Meds';
+
+  @override
+  String get medicalIdUpdate => 'עדכון מ-ZT Meds';
+
+  @override
+  String get medicalIdNoMeds =>
+      'קודם מתקינים את ZT Meds וממלאים שם את הכרטיס הרפואי.';
+
+  @override
+  String get medicalIdLockScreen => 'הצגה במסך הנעילה';
+
+  @override
+  String get medicalIdLockScreenBody =>
+      'התראה שקטה \"כרטיס רפואי\" שפותחת את הכרטיס הזה בלי לפתוח את נעילת הטלפון';
+
+  @override
+  String get medicalIdNoticeBlocked =>
+      'ההתראות של ZT Phone כבויות, ולכן מסך הנעילה לא יכול להציג אותו.';
+
+  @override
+  String get medicalIdOpenSettings => 'פתיחת ההגדרות';
+
+  @override
+  String get medicalIdRemove => 'הסרה מהטלפון הזה';
+
+  @override
+  String medicalIdUpdated(String date) {
+    return 'עודכן: $date. שינויים ב-ZT Meds מגיעים לכאן בהקשה על עדכון.';
+  }
+
+  @override
+  String medicalIdBorn(String date) {
+    return 'תאריך לידה: $date';
+  }
+
+  @override
+  String get medicalIdAllergies => 'אלרגיות';
+
+  @override
+  String get medicalIdConditions => 'מצבים רפואיים';
+
+  @override
+  String get medicalIdMedicines => 'תרופות נוכחיות';
+
+  @override
+  String get medicalIdBloodType => 'סוג דם';
+
+  @override
+  String get medicalIdNotes => 'מידע חשוב נוסף';
+
+  @override
+  String get medicalIdContacts => 'אנשי קשר לחירום';
+
+  @override
+  String get medicalIdNoneRecorded => 'לא נרשם דבר';
+
+  @override
+  String get medicalIdNone => 'אין כרטיס רפואי בטלפון הזה';
+
+  @override
+  String medicalIdCall(String name) {
+    return 'התקשרות אל $name';
+  }
+
+  @override
+  String get medicalIdClose => 'סגירה';
+
+  @override
+  String get nativeMedicalIdTap =>
+      'הקשה מציגה אלרגיות, תרופות ואנשי קשר לחירום';
+
+  @override
+  String get nativeMedicalIdChannel => 'כרטיס רפואי במסך הנעילה';
+
+  @override
+  String get callDefault => 'שיחה (ברירת מחדל)';
+
+  @override
+  String get sendEmail => 'שליחת אימייל';
+
+  @override
+  String get sendEmailDefault => 'שליחת אימייל (ברירת מחדל)';
+
+  @override
+  String get noMailApp => 'אין בטלפון אפליקציה שיכולה לכתוב אימייל.';
+
+  @override
+  String get holdToMakeDefault =>
+      'לחיצה ארוכה על מספר או כתובת קובעת שהקשה תשתמש בהם.';
+
+  @override
+  String get defaultNumber => 'מספר ברירת מחדל';
+
+  @override
+  String get defaultEmail => 'אימייל ברירת מחדל';
+
+  @override
+  String defaultNumberSet(String name, String number) {
+    return 'מספר ברירת המחדל של $name הוא עכשיו $number';
+  }
+
+  @override
+  String defaultEmailSet(String name, String email) {
+    return 'אימייל ברירת המחדל של $name הוא עכשיו $email';
+  }
 }

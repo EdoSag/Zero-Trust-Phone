@@ -44,6 +44,7 @@ class MainActivity : FlutterFragmentActivity() {
     /** ZT Contacts asked for this contact's ringtone and vibration. */
     private var pendingContactSettings: String? = null
     private var pendingRingtone: MethodChannel.Result? = null
+    private var pendingMedicalId: MethodChannel.Result? = null
     private var pendingCamera: MethodChannel.Result? = null
     private var pendingMicrophone: MethodChannel.Result? = null
     @Volatile private var downloadCancelled = false
@@ -91,10 +92,10 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Taking "Alarms & reminders" away stops the app and cancels its
-        // exact alarms, with no broadcast. Set them again (inexact now);
-        // any that came due meanwhile ring right away, late but not lost.
-        CallBackAlarms.rescheduleAll(this)
+        // Call back reminders are the core's alarms (ZtAlarms), which it
+        // sets again when the app opens.
+        // The lock screen Medical ID notice, back if it was swiped away.
+        MedicalIdNotice.refresh(this)
         pendingDial = dialNumber(intent)
         pendingDialText = dialText(intent)
         pendingRecents = intent?.action == ACTION_SHOW_RECENTS
@@ -117,6 +118,9 @@ class MainActivity : FlutterFragmentActivity() {
         CallManager.addListener(callListener)
         // Opening ZT Phone while a call rings goes straight to its screen.
         if (CallManager.ringing() != null) CallActivity.start(this)
+        // The lock screen Medical ID notice, back if it was swiped away
+        // while ZT Phone stayed open in the background.
+        MedicalIdNotice.refresh(this)
     }
 
     override fun onPause() {
@@ -377,26 +381,13 @@ class MainActivity : FlutterFragmentActivity() {
                         PrivateCallLog.acknowledge(this, call.argument<List<String>>("keys") ?: emptyList())
                         result.success(null)
                     }
-                    "scheduleCallBack" -> {
-                        CallBackAlarms.schedule(
-                            this,
-                            call.argument<String>("id") ?: "",
-                            call.argument<String>("number") ?: "",
-                            (call.argument<Number>("at") ?: 0).toLong(),
-                        )
+                    // Call back reminders are set from Dart with the core's
+                    // ZtAlarms; these move the ones older versions set.
+                    "oldCallBacks" -> result.success(CallBackAlarms.legacy(this))
+                    "dropOldCallBack" -> {
+                        CallBackAlarms.dropLegacy(this, call.argument<String>("id") ?: "")
                         result.success(null)
                     }
-                    "exactAlarmState" -> result.success(
-                        mapOf(
-                            "exact" to CallBackAlarms.canBeExact(this),
-                            "asked" to CallBackAlarms.askedForExact(this),
-                        )
-                    )
-                    "markExactAlarmsAsked" -> {
-                        CallBackAlarms.markAskedForExact(this)
-                        result.success(null)
-                    }
-                    "openExactAlarmSettings" -> result.success(CallBackAlarms.openExactSettings(this))
                     "cancelCallBack" -> {
                         CallBackAlarms.cancel(this, call.argument<String>("id") ?: "")
                         result.success(null)
@@ -519,6 +510,7 @@ class MainActivity : FlutterFragmentActivity() {
                         @Suppress("UNCHECKED_CAST")
                         NativeStrings.set(this, call.arguments as? Map<String, String> ?: emptyMap())
                         RecentCallsWidget.refresh(this)
+                        MedicalIdNotice.refresh(this)
                         result.success(null)
                     }
                     "setCallComfort" -> {
@@ -549,6 +541,16 @@ class MainActivity : FlutterFragmentActivity() {
                         )
                         @Suppress("UNCHECKED_CAST")
                         CallManager.setMeetingHints(call.argument<Map<String, String>>("hints") ?: emptyMap())
+                        result.success(null)
+                    }
+                    "medicalIdSource" -> result.success(MedicalIdSource.intent(this) != null)
+                    "requestMedicalId" -> requestMedicalId(result)
+                    "setMedicalIdNotice" -> result.success(
+                        MedicalIdNotice.set(this, call.argument<Boolean>("on") ?: false)
+                    )
+                    "medicalIdNoticeShown" -> result.success(MedicalIdNotice.refresh(this))
+                    "openMedicalIdNoticeSettings" -> {
+                        MedicalIdNotice.openSettings(this)
                         result.success(null)
                     }
                     "clearVaultNames" -> {
@@ -638,10 +640,36 @@ class MainActivity : FlutterFragmentActivity() {
         requestPermissions(missing.toTypedArray(), REQUEST_PERMISSIONS)
     }
 
+    /**
+     * Opens ZT Meds for the user to pick whose Medical ID to share (see
+     * [MedicalIdSource]). Answers the card as JSON, or null when ZT Meds
+     * isn't installed or the user went back.
+     */
+    @Suppress("DEPRECATION")
+    private fun requestMedicalId(result: MethodChannel.Result) {
+        val intent = MedicalIdSource.intent(this)
+        if (intent == null) {
+            result.success(null)
+            return
+        }
+        pendingMedicalId?.success(null)
+        pendingMedicalId = result
+        try {
+            startActivityForResult(intent, REQUEST_MEDICAL_ID)
+        } catch (e: Exception) {
+            pendingMedicalId = null
+            result.success(null)
+        }
+    }
+
     @Deprecated("Deprecated in Java")
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_MEDICAL_ID) {
+            pendingMedicalId?.success(MedicalIdSource.card(resultCode, data))
+            pendingMedicalId = null
+        }
         if (requestCode == REQUEST_ROLE) {
             pendingRole?.success(isDefaultDialer())
             pendingRole = null
@@ -957,6 +985,7 @@ class MainActivity : FlutterFragmentActivity() {
         private const val REQUEST_MICROPHONE = 3105
         private const val REQUEST_PERMISSIONS = 3102
         private const val REQUEST_RINGTONE = 3103
+        private const val REQUEST_MEDICAL_ID = 3106
         const val ACTION_SHOW_RECENTS = "dev.sagron.zerotrustphone.SHOW_RECENTS"
         const val ACTION_CALL_BACK_LATER = "dev.sagron.zerotrustphone.CALL_BACK_LATER"
         const val ACTION_CONTACT_CALL_SETTINGS = "dev.sagron.zerotrustphone.CONTACT_CALL_SETTINGS"

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
+import 'package:zt_suite_items/zt_suite_items.dart';
 import 'package:zerotrust_phone/app/history_retention.dart';
 import 'package:zerotrust_phone/app/recents_widget.dart';
 import 'package:zerotrust_phone/contacts/vault_contacts.dart';
@@ -12,6 +12,7 @@ import 'package:zerotrust_phone/pages/call_protection_page.dart';
 import 'package:zerotrust_phone/pages/history_backup_page.dart';
 import 'package:zerotrust_phone/pages/keypad_settings_page.dart';
 import 'package:zerotrust_phone/pages/meetings_page.dart';
+import 'package:zerotrust_phone/pages/medical_id_page.dart';
 import 'package:zerotrust_phone/pages/my_card_page.dart';
 import 'package:zerotrust_phone/pages/quick_replies_page.dart';
 import 'package:zerotrust_phone/pages/recordings_page.dart';
@@ -33,8 +34,6 @@ class PhoneSettingsPage extends ConsumerWidget {
       privacyPolicyUrl: Uri.parse('https://zerotrust.bz/privacy/'),
       termsUrl: Uri.parse('https://zerotrust.bz/terms/'),
       supportUrl: Uri.parse('https://zerotrust.bz/support/'),
-      onOpenUrl: (Uri url) =>
-          launchUrl(url, mode: LaunchMode.externalApplication),
       groups: groups(context, ref),
     );
   }
@@ -132,6 +131,15 @@ class PhoneSettingsPage extends ConsumerWidget {
               onTap: () => push(const MyCardPage()),
             ),
             keywords: _words(l.kwMyCard),
+          ),
+          ZtSettingsRow.tile(
+            ListTile(
+              leading: const Icon(Icons.medical_information_outlined),
+              title: Text(l.medicalId),
+              subtitle: Text(l.medicalIdShort),
+              onTap: () => push(const MedicalIdPage()),
+            ),
+            keywords: _words(l.kwMedicalId),
           ),
           ZtSettingsRow.elsewhere(
             title: l.speedDial,
@@ -232,7 +240,7 @@ class PhoneSettingsPage extends ConsumerWidget {
               title: Text(l.namesFromContacts),
               subtitle: Text(l.namesFromContactsBody(contactCount)),
               onTap: () async {
-                final ContactsMirror? mirror = ref
+                final ZtSiblingMirror? mirror = ref
                     .read(contactsMirrorProvider)
                     .value;
                 await mirror?.refresh();

@@ -39,4 +39,7 @@
     <string name="widget_sample_name">Dana Levi</string>
     <string name="widget_sample_missed">+1 555 0100</string>
     <string name="widget_locale">en</string>
+    <string name="medical_id">Medical ID</string>
+    <string name="medical_id_tap">Tap for allergies, medicines and emergency contacts</string>
+    <string name="medical_id_channel">Medical ID on the lock screen</string>
 </resources>
