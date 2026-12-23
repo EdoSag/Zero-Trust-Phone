@@ -1,5 +1,5 @@
-# Temporary: finds out what the FTC's site answers to a GitHub runner.
-# Reads public files only, publishes nothing. This branch is deleted after.
+# Temporary: looks at the FTC's public API from a GitHub runner.
+# Reads public data only, publishes nothing. This branch is deleted after.
 name: Probe FTC download
 on:
   push:
@@ -13,41 +13,37 @@ jobs:
       - name: Probe
         run: |
           cd "$RUNNER_TEMP"
-          U=https://www.ftc.gov/sites/default/files/DNC_Complaint_Numbers_2026-12-18.csv
-          try() {
-            local name=$1; shift
-            local out
-            out=$(curl -s -o body -D hdr -w '%{http_code} http/%{http_version} %{remote_ip} %{size_download}B' --max-time 60 "$@" || true)
-            echo "== $name: $out"
-            head -c 240 body | tr '\n\r' '  '; echo
-            grep -i -E '^(server|location|content-type|x-cache|x-akamai|akamai|via|x-drupal|x-frame|set-cookie: [a-z_]+)' hdr | cut -c1-160 || true
-          }
-          try curl-default "$U"
-          try curl-default-follow -L "$U"
-          try zt-ua -A 'ZT-Phone-spam-list' "$U"
-          try zt-ua-full -A 'ZT-Phone-spam-list/1.0 (+https://github.com/EdoSag/Zero-Trust-Phone)' "$U"
-          try zt-ua-accept -A 'ZT-Phone-spam-list' -H 'Accept: text/csv,*/*' -H 'Accept-Language: en' "$U"
-          try http1.1 --http1.1 "$U"
-          try ipv4 -4 "$U"
-          try dec21 https://www.ftc.gov/sites/default/files/DNC_Complaint_Numbers_2026-12-21.csv
-          try dec17 https://www.ftc.gov/sites/default/files/DNC_Complaint_Numbers_2026-12-17.csv
-          try no-www https://ftc.gov/sites/default/files/DNC_Complaint_Numbers_2026-12-18.csv
-          try listing-page https://www.ftc.gov/policy-notices/open-government/data-sets/do-not-call-data
-          curl -s --max-time 60 https://www.ftc.gov/policy-notices/open-government/data-sets/do-not-call-data | grep -o 'href="[^"]*DNC_Complaint[^"]*"' | head -8 || true
-          try home https://www.ftc.gov/
-          try robots https://www.ftc.gov/robots.txt
-          try api-demo 'https://api.ftc.gov/v0/dnc-complaints?api_key=DEMO_KEY&items_per_page=50'
-          echo "== python urllib"
           python3 -I - <<'PY'
-          import urllib.request
-          U = 'https://www.ftc.gov/sites/default/files/DNC_Complaint_Numbers_2026-12-18.csv'
-          for name, h in (('default', {}), ('zt', {'User-Agent': 'ZT-Phone-spam-list'}),
-                          ('zt+accept', {'User-Agent': 'ZT-Phone-spam-list', 'Accept': '*/*'})):
+          import json, urllib.request, urllib.parse, urllib.error
+          B = 'https://api.ftc.gov/v0/dnc-complaints'
+          def get(label, **q):
+              url = B + '?' + urllib.parse.urlencode(q)
+              req = urllib.request.Request(url, headers={'X-Api-Key': 'DEMO_KEY', 'User-Agent': 'ZT-Phone-spam-list'})
               try:
-                  with urllib.request.urlopen(urllib.request.Request(U, headers=h), timeout=60) as r:
-                      print(name, r.status, r.geturl(), len(r.read(4096)))
+                  with urllib.request.urlopen(req, timeout=60) as r:
+                      body = r.read()
+                      h = {k: v for k, v in r.headers.items() if 'ratelimit' in k.lower()}
+                      d = json.loads(body)
+                      rows = d.get('data') or []
+                      print('==', label, r.status, len(body), 'B', h)
+                      print('   meta:', d.get('meta'), 'keys:', list(d.keys()))
+                      for x in rows[:3] + rows[-1:]:
+                          print('   ', json.dumps(x.get('attributes'))[:300])
+                      print('   rows:', len(rows))
+              except urllib.error.HTTPError as e:
+                  print('==', label, 'ERR', e.code, e.read()[:300], dict(e.headers).get('Retry-After'))
               except Exception as e:
-                  body = getattr(e, 'read', lambda: b'')()[:200]
-                  print(name, 'ERR', e, getattr(e, 'headers', {}).get('Server') if hasattr(e, 'headers') else '', body)
+                  print('==', label, 'ERR', e)
+          get('day quoted', created_date='"2026-12-17"', items_per_page=50)
+          get('day unquoted', created_date='2026-12-17', items_per_page=50)
+          get('range', created_date_from='"2026-12-17"', created_date_to='"2026-12-17"', items_per_page=50, sort_order='ASC')
+          get('range offset', created_date_from='"2026-12-17"', created_date_to='"2026-12-17"', items_per_page=50, offset=50, sort_order='ASC')
+          get('big page', created_date='"2026-12-17"', items_per_page=1000)
+          get('30 days', created_date_from='"2026-11-22"', created_date_to='"2026-12-21"', items_per_page=1)
+          get('7 days', created_date_from='"2026-12-15"', created_date_to='"2026-12-21"', items_per_page=1)
+          get('weekend', created_date='"2026-12-19"', items_per_page=1)
+          get('yesterday', created_date='"2026-12-22"', items_per_page=1)
+          get('monday', created_date='"2026-12-21"', items_per_page=1)
+          get('far offset', created_date='"2026-12-17"', items_per_page=50, offset=5000, sort_order='ASC')
           PY
           exit 0
