@@ -1,41 +1,96 @@
-# Builds the list of numbers reported as spam every week (P24), signs it,
+# Builds the list of numbers reported as spam every day (P24), signs it,
 # and publishes it on the rolling "spam-list" release. ZT Phone downloads
 # it once a week and only uses it when the signature matches the public
 # key built into the app (lib/services/spam_list.dart), so the list stays
 # fresh without app updates and a changed file is never used. Numbers are
 # looked up on the phone; the app sends nothing about calls anywhere.
 #
-# Sources: US Do Not Call registry complaints (FTC, public domain) and
-# spam/reported.tsv in this repository (tool/build_spam_list.py).
+# Sources: US Do Not Call registry complaints (FTC, public domain, read
+# through the FTC's API) and spam/reported.tsv in this repository
+# (tool/build_spam_list.py). The API gives 50 complaints a request and
+# limits requests by the hour, so each run reads what it can and keeps
+# every day's counts in ftc-days.json.gz on the same release for the next
+# run. The first list after a gap covers a few days and fills up to 30
+# over the following runs.
 #
 # One-time setup (Settings > Secrets and variables > Actions > New secret):
 #   BLOCKLIST_SIGNING_KEY   the same Ed25519 private key (PEM) ZT Browser's
 #                           blocklist uses. Never commit it.
+#   DATA_GOV_API_KEY        a free api.data.gov key (api.data.gov/signup),
+#                           which the FTC's API asks for. Never commit it.
 name: Spam list
 
 on:
   schedule:
-    # Tuesdays 04:23 UTC.
-    - cron: '23 4 * * 2'
+    # Every day, 04:23 UTC.
+    - cron: '23 4 * * *'
   workflow_dispatch:
+  pull_request:
+    paths:
+      - tool/build_spam_list.py
+      - tool/test_build_spam_list.py
+      - .github/workflows/spam-list.yml
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: spam-list
+  group: spam-list-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
   cancel-in-progress: false
 
 jobs:
-  publish:
+  # Pull requests: the script's tests, and one look at the real API (with
+  # the public demo key) so a change in its answers shows up here. Nothing
+  # is signed or published.
+  test:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Test the list builder
+        run: python3 -I tool/test_build_spam_list.py
+      - name: Ask the FTC's API for one page
+        run: python3 -I tool/build_spam_list.py --check-api
+
+  publish:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Build the list
+      - name: Get the days already read
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python3 -I tool/build_spam_list.py "$RUNNER_TEMP/spam-list.txt" --reported spam/reported.tsv
+          # No release or no file yet (the first run): start from nothing.
+          # Only GitHub's own "not found" counts as that. Any other failed
+          # lookup or download stops the run, so a month of counts is
+          # never replaced by a fresh start.
+          if names=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/spam-list" \
+              --jq '.assets[].name' 2>"$RUNNER_TEMP/lookup.err"); then
+            if grep -qx ftc-days.json.gz <<<"$names"; then
+              gh release download spam-list --pattern ftc-days.json.gz --dir "$RUNNER_TEMP"
+            else
+              echo "No saved days yet."
+            fi
+          elif grep -q 'HTTP 404' "$RUNNER_TEMP/lookup.err"; then
+            echo "No spam-list release yet."
+          else
+            cat "$RUNNER_TEMP/lookup.err"
+            echo "::error::Could not look up the spam-list release. Stopping so the saved days are kept."
+            exit 1
+          fi
+
+      - name: Build the list
+        env:
+          DATA_GOV_API_KEY: ${{ secrets.DATA_GOV_API_KEY }}
+        run: |
+          python3 -I tool/build_spam_list.py "$RUNNER_TEMP/spam-list.txt" \
+            --reported spam/reported.tsv --state "$RUNNER_TEMP/ftc-days.json.gz"
           gzip -9n -c "$RUNNER_TEMP/spam-list.txt" > spam-list.txt.gz
           ls -l spam-list.txt.gz
 
@@ -67,10 +122,11 @@ jobs:
         run: |
           DATE=$(sed -nE 's/^# list-date: (.*)$/\1/p' "$RUNNER_TEMP/spam-list.txt" | head -1)
           COUNT=$(grep -c '^+' "$RUNNER_TEMP/spam-list.txt" || true)
-          NOTES="The list of numbers reported as spam that ZT Phone downloads each week ($COUNT numbers, from $DATE UTC). Made from complaints to the US National Do Not Call Registry published by the FTC (public domain) and spam/reported.tsv in this repository. Not an app release."
+          NOTES="The list of numbers reported as spam that ZT Phone downloads each week ($COUNT numbers, from $DATE UTC). Made from complaints to the US National Do Not Call Registry published by the FTC (public domain) and spam/reported.tsv in this repository. ftc-days.json.gz holds each day's counts for the next build. Not an app release."
           if ! gh release view spam-list >/dev/null 2>&1; then
             gh release create spam-list --target "$GITHUB_SHA" --latest=false \
-              --title "Spam list (updated weekly)" --notes "$NOTES"
+              --title "Spam list (updated daily)" --notes "$NOTES"
           fi
-          gh release upload spam-list spam-list.txt.gz spam-list.txt.gz.sig --clobber
+          gh release upload spam-list spam-list.txt.gz spam-list.txt.gz.sig \
+            "$RUNNER_TEMP/ftc-days.json.gz" --clobber
           gh release edit spam-list --latest=false --notes "$NOTES"
