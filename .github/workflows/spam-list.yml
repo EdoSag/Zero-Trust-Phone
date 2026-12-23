@@ -67,13 +67,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # No release or no file yet (the first run): start from nothing.
-          # When the file is there, a failed download stops the run, so a
-          # month of counts is never replaced by a fresh start.
-          if gh release view spam-list --json assets --jq '.assets[].name' \
-              | grep -qx ftc-days.json.gz; then
-            gh release download spam-list --pattern ftc-days.json.gz --dir "$RUNNER_TEMP"
+          # Only GitHub's own "not found" counts as that. Any other failed
+          # lookup or download stops the run, so a month of counts is
+          # never replaced by a fresh start.
+          if names=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/spam-list" \
+              --jq '.assets[].name' 2>"$RUNNER_TEMP/lookup.err"); then
+            if grep -qx ftc-days.json.gz <<<"$names"; then
+              gh release download spam-list --pattern ftc-days.json.gz --dir "$RUNNER_TEMP"
+            else
+              echo "No saved days yet."
+            fi
+          elif grep -q 'HTTP 404' "$RUNNER_TEMP/lookup.err"; then
+            echo "No spam-list release yet."
           else
-            echo "No saved days yet."
+            cat "$RUNNER_TEMP/lookup.err"
+            echo "::error::Could not look up the spam-list release. Stopping so the saved days are kept."
+            exit 1
           fi
 
       - name: Build the list

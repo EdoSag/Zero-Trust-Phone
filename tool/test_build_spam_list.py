@@ -34,6 +34,7 @@ class FakeFtc(http.server.ThreadingHTTPServer):
         self.rate_left = None   # when set, counts down; 429 once it is 0
         self.fail = 0           # answer this many requests with HTTP 500
         self.stuck = False      # ignore the offset, like a broken API
+        self.shape = None       # answer with this instead of the usual JSON
         self.requests = []
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
@@ -73,6 +74,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                 return self._send(429, {'error': {'code': 'OVER_RATE_LIMIT'}})
             s.rate_left -= 1
             headers.append(('X-Ratelimit-Remaining', str(s.rate_left)))
+        if s.shape is not None:
+            return self._send(200, s.shape, headers)
         date = q['created_date'][0].strip('"')
         offset = 0 if s.stuck else int(q['offset'][0])
         size = int(q['items_per_page'][0])
@@ -188,6 +191,30 @@ class Reading(unittest.TestCase):
         why = bsl.update_days(state, api(self.server), TODAY, 1)
         self.assertIn('same page', why)
         self.assertNotIn('2026-12-22', state)
+
+    def test_a_repeated_page_is_noticed_in_a_later_run_too(self):
+        # One request a run: each run stops between pages, then the API
+        # starts ignoring the offset.
+        self.server.days['2026-12-22'] = ['2025550123'] * 120
+        state = {}
+        why = bsl.update_days(state, api(self.server, max_requests=1), TODAY, 1)
+        self.assertIn('budget', why)
+        self.assertEqual(state['2026-12-22']['counts'], {'+12025550123': 50})
+        # The mark of the last page survives being saved and loaded.
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'state.json.gz')
+            bsl.save_state(path, state)
+            state = bsl.load_state(path)
+        self.server.stuck = True
+        why = bsl.update_days(state, api(self.server, max_requests=1), TODAY, 1)
+        self.assertIn('same page', why)
+        self.assertNotIn('2026-12-22', state)
+
+    def test_a_finished_day_keeps_no_page_mark(self):
+        self.server.days['2026-12-22'] = ['2025550123'] * 60
+        state = {}
+        self.assertIsNone(bsl.update_days(state, api(self.server), TODAY, 1))
+        self.assertNotIn('last', state['2026-12-22'])
 
     def test_empty_days_are_asked_again_and_old_days_dropped(self):
         state = {
@@ -313,6 +340,18 @@ class WholeRun(unittest.TestCase):
             self.assertEqual(bsl.main(['--check-api', '--api-url', self.server.url],
                                       today=TODAY), 0)
         self.assertIn('::warning::Could not check', log.getvalue())
+
+    def test_check_api_fails_on_an_answer_it_cannot_read(self):
+        os.environ.pop(bsl.KEY_ENV)
+        self.server.key = 'DEMO_KEY'
+        for shape in ({'results': []}, {'data': {'rows': []}},
+                      {'data': [{'id': '1', 'fields': {}}]}, {'data': ['x']}):
+            self.server.shape = shape
+            log = io.StringIO()
+            with contextlib.redirect_stdout(log):
+                code = bsl.main(['--check-api', '--api-url', self.server.url], today=TODAY)
+            self.assertEqual(code, 1, shape)
+            self.assertIn('::error::The API answered in a form', log.getvalue())
 
 
 if __name__ == '__main__':

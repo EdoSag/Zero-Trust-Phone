@@ -36,6 +36,7 @@ The output format is what SpamList.kt reads:
 import argparse
 import datetime as dt
 import gzip
+import hashlib
 import json
 import os
 import re
@@ -60,6 +61,10 @@ RATE_RESERVE = 2
 
 class Stop(Exception):
     """The API cannot be read further in this run; what was read is kept."""
+
+
+class Unknown(Stop):
+    """The API answered, but not in the form this script reads."""
 
 
 class Fatal(Exception):
@@ -123,7 +128,7 @@ class Api:
                 if n:
                     numbers.append(n)
         except (ValueError, KeyError, TypeError, AttributeError) as e:
-            raise Stop(f'the API answered in a form this script does not know ({e})')
+            raise Unknown(f'the API answered in a form this script does not know ({e})')
         return ids, numbers
 
     def _send(self, req):
@@ -165,7 +170,8 @@ def _error_code(error):
 
 
 def load_state(path):
-    """Each day's counts from earlier runs: {date: {offset, done, counts}}."""
+    """Each day's counts from earlier runs: {date: {offset, done, counts}},
+    and for a day read in part, "last": the mark of its last page."""
     if not path or not os.path.exists(path):
         return {}
     try:
@@ -182,6 +188,8 @@ def load_state(path):
                 'done': bool(day['done']),
                 'counts': {str(n): int(c) for n, c in day['counts'].items()},
             }
+            if isinstance(day.get('last'), str):
+                days[date]['last'] = day['last']
         return days
     except (OSError, ValueError, KeyError, TypeError, AttributeError, EOFError) as e:
         print(f'::warning::The saved days could not be read ({e}); starting again.')
@@ -197,6 +205,11 @@ def save_state(path, days):
         json.dump({'format': STATE_FORMAT, 'days': days}, f, sort_keys=True,
                   separators=(',', ':'))
     os.replace(tmp, path)
+
+
+def page_mark(ids):
+    """A short mark of a page's rows, to notice the same page coming twice."""
+    return hashlib.sha256('\n'.join(ids).encode()).hexdigest()[:32]
 
 
 def window(today, days):
@@ -219,23 +232,26 @@ def update_days(state, api, today, days, deadline=None, clock=time.monotonic):
         # days late, and weekend complaints arrive with Monday's.
         if not day or day['done']:
             day = state[date] = {'offset': 0, 'done': False, 'counts': {}}
-        before = None
         try:
             while not day['done']:
                 if deadline is not None and clock() >= deadline:
                     raise Stop('this run\'s time is used up')
                 ids, numbers = api.page(date, day['offset'])
-                if ids and ids == before:
+                # The last page's mark is kept with the day, so a page that
+                # comes again is noticed in a later run too.
+                if ids and page_mark(ids) == day.get('last'):
                     # Counting the same rows again would list numbers that
                     # too few people reported. Drop the day and say so.
                     del state[date]
                     raise Stop(f'the API gave the same page of {date} twice')
-                before = ids
                 for n in numbers:
                     day['counts'][n] = day['counts'].get(n, 0) + 1
                 day['offset'] += len(ids)
                 if len(ids) < PAGE:
                     day['done'] = True
+                    day.pop('last', None)
+                else:
+                    day['last'] = page_mark(ids)
         except Stop as e:
             return str(e)
     return None
@@ -290,6 +306,9 @@ def check_api(api, today):
                 return 0
         print('::warning::The FTC API answers but has no complaints for the last 6 days.')
         return 0
+    except Unknown as e:
+        print(f'::error::{str(e)[0].upper()}{str(e)[1:]}: has its format changed?')
+        return 1
     except Stop as e:
         # The shared demo key allows few requests an hour: not the change's fault.
         print(f'::warning::Could not check the FTC API: {e}.')
