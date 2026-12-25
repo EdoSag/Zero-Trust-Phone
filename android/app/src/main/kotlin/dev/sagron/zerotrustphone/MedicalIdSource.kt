@@ -2,7 +2,8 @@ package dev.sagron.zerotrustphone
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
+import bz.zerotrust.core.ZtIntents
+import bz.zerotrust.core.ZtSameSigner
 
 /**
  * Where the Medical ID comes from: ZT Meds. ZT Phone opens it for an
@@ -13,8 +14,9 @@ import android.content.pm.PackageManager
  * can't pose as ZT Meds and plant a card.
  */
 object MedicalIdSource {
-    private const val ACTION = "bz.zerotrust.action.READ_MEDICAL_ID"
-    private const val EXTRA_CARD = "bz.zerotrust.extra.MEDICAL_ID"
+    /** The suite's names, from Core's one list. */
+    private const val ACTION = ZtIntents.ACTION_READ_MEDICAL_ID
+    private const val EXTRA_CARD = ZtIntents.EXTRA_MEDICAL_ID
 
     /** A card is a few lines of text; anything huge is not one. */
     private const val MAX_LENGTH = 64 * 1024
@@ -23,8 +25,8 @@ object MedicalIdSource {
     fun intent(context: Context): Intent? {
         val pm = context.packageManager
         return pm.queryIntentActivities(Intent(ACTION), 0).firstOrNull {
-            pm.checkSignatures(context.packageName, it.activityInfo.packageName) ==
-                PackageManager.SIGNATURE_MATCH
+            // Core's one check: exact current signers, false on any error.
+            ZtSameSigner.matches(context, it.activityInfo.packageName)
         }?.let { Intent(ACTION).setClassName(it.activityInfo.packageName, it.activityInfo.name) }
     }
 
